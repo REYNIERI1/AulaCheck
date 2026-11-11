@@ -15,7 +15,11 @@ La primera ejecución del SDK local (antes de agregar las variables de exclusió
 
 Medidas tomadas:
 - `scripts\dotnet.ps1` ahora fija `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false` y `DOTNET_GENERATE_ASPNET_CERTIFICATE=false`.
-- La reversión de ambos cambios queda pendiente de autorización del usuario.
+- **Reversión ejecutada con autorización del usuario (10-nov-2026):**
+  - Se quitó solo la entrada `C:\Proyectos\AulaCheck\.dotnet-home\.dotnet\tools` del PATH de usuario, conservando el tipo `ExpandString`. El respaldo está en `.tools\backup-path-usuario-antes-reversion.txt` (no versionado).
+  - Se eliminó solo el certificado `86B6CB83CC998EE486FE355B0BEAFE46210E76C7`, junto con su clave privada.
+  - El certificado previo `C07597E10EBBA8C648E09737CBE5E89135B8D084` sigue intacto.
+  - Al volver a ejecutar el SDK local, no se recrearon ni el certificado ni la entrada del PATH.
 
 ## Consecuencias
 - El `dotnet` del sistema sigue en 8.0.426 y los proyectos ajenos no cambian.
