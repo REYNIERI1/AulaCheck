@@ -21,6 +21,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AulaCheck.UnitTests", "test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AulaCheck.IntegrationTests", "tests\AulaCheck.IntegrationTests\AulaCheck.IntegrationTests.csproj", "{5545020C-DE01-4F45-B3DF-E55D6C0B60CC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AulaCheck.DatabaseTests", "tests\AulaCheck.DatabaseTests\AulaCheck.DatabaseTests.csproj", "{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -115,6 +117,18 @@ Global
 		{5545020C-DE01-4F45-B3DF-E55D6C0B60CC}.Release|x64.Build.0 = Release|Any CPU
 		{5545020C-DE01-4F45-B3DF-E55D6C0B60CC}.Release|x86.ActiveCfg = Release|Any CPU
 		{5545020C-DE01-4F45-B3DF-E55D6C0B60CC}.Release|x86.Build.0 = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|x64.Build.0 = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Debug|x86.Build.0 = Debug|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|x64.ActiveCfg = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|x64.Build.0 = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|x86.ActiveCfg = Release|Any CPU
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -127,5 +141,6 @@ Global
 		{C8B853EE-1D37-4FBC-9CDB-11B29091162F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{E91D0E44-ED57-4E93-9496-B09F9F95D555} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{5545020C-DE01-4F45-B3DF-E55D6C0B60CC} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{54BDD0B5-9032-4C0D-8175-3353E66EC7FC} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

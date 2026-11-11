@@ -1,0 +1,32 @@
+namespace AulaCheck.Infrastructure.Persistence.Configurations;
+
+/// <summary>Esquemas de SQL Server de AulaCheckDB.</summary>
+internal static class Esquemas
+{
+    /// <summary>Cuentas de acceso.</summary>
+    public const string Seguridad = "seguridad";
+
+    /// <summary>Modelo académico (no conoce Canvas ni Zoom).</summary>
+    public const string Academico = "academico";
+
+    /// <summary>Datos de proveedores externos (hoy, simuladores).</summary>
+    public const string Integracion = "integracion";
+}
+
+/// <summary>Utilidades comunes de configuración.</summary>
+internal static class ConfiguracionComun
+{
+    /// <summary>Longitud de las columnas de enums guardados como texto.</summary>
+    public const int LongitudEnum = 20;
+
+    /// <summary>Expresión SQL de fecha y hora UTC actual para los valores por defecto.</summary>
+    public const string AhoraUtcSql = "SYSUTCDATETIME()";
+
+    /// <summary>
+    /// Genera la condición de un CHECK que limita una columna a los nombres de un enum,
+    /// p. ej. <c>[Rol] IN (N'Docente', N'Estudiante')</c>.
+    /// </summary>
+    public static string CheckEnum<TEnum>(string columna)
+        where TEnum : struct, Enum
+        => $"[{columna}] IN ({string.Join(", ", Enum.GetNames<TEnum>().Select(n => $"N'{n}'"))})";
+}
