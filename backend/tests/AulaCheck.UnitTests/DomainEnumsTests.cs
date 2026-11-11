@@ -16,6 +16,7 @@ public class DomainEnumsTests
         {
             ["Docente"] = 1,
             ["Estudiante"] = 2,
+            ["Administrador"] = 3,
         };
 
         Assert.Equal(esperado, AsDictionary<RolUsuario>());

@@ -13,7 +13,9 @@ namespace AulaCheck.Infrastructure.Persistence.Seed;
 /// <item>Todos los nombres empiezan con <c>[DEMO] </c> y los correos usan el dominio reservado <c>@demo.aulacheck.test</c>.</item>
 /// <item>Los datos de Canvas y Zoom son SIMULADOS (<c>CanvasSimulator</c>, <c>ZoomSimulator</c>); no hay integración real.</item>
 /// <item>La contraseña demo se guarda solo como hash (con sal distinta por usuario).</item>
-/// <item>Si ya existe algún usuario del dominio demo, no hace nada.</item>
+/// <item>Datos académicos: si ya existe algún usuario del dominio demo (sin contar el administrador), no se vuelven a sembrar.</item>
+/// <item>Administrador demo: etapa independiente; se crea solo si no existe su correo, aunque los demás datos ya existan.</item>
+/// <item>Nunca modifica filas existentes.</item>
 /// </list>
 /// </summary>
 public sealed class DemoDataSeeder
@@ -26,6 +28,12 @@ public sealed class DemoDataSeeder
 
     /// <summary>Prefijo de todos los nombres demo.</summary>
     public const string PrefijoDemo = "[DEMO] ";
+
+    /// <summary>Correo del administrador demo (sin ficha de docente ni de estudiante).</summary>
+    public const string EmailAdministrador = "admin" + DominioDemo;
+
+    /// <summary>Nombre del administrador demo.</summary>
+    public const string NombreAdministrador = PrefijoDemo + "Administrador";
 
     /// <summary>Proveedor simulado de cursos (no es Canvas real).</summary>
     public const string ProveedorCanvas = "CanvasSimulator";
@@ -95,10 +103,25 @@ public sealed class DemoDataSeeder
         _passwordHasher = passwordHasher;
     }
 
-    /// <summary>Siembra los datos demo si aún no existen (versión síncrona, para <c>UseSeeding</c>).</summary>
+    /// <summary>Siembra los datos demo que aún no existen (versión síncrona, para <c>UseSeeding</c>).</summary>
     public void Seed(DbContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        SembrarDatosAcademicos(context);
+        SembrarAdministrador(context);
+    }
+
+    /// <summary>Siembra los datos demo que aún no existen (versión asíncrona, para <c>UseAsyncSeeding</c>).</summary>
+    public async Task SeedAsync(DbContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        await SembrarDatosAcademicosAsync(context, cancellationToken).ConfigureAwait(false);
+        await SembrarAdministradorAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Datos académicos (usuarios docentes/estudiantes, perfiles, asignaturas, sesiones, eventos): todo o nada.
+    private void SembrarDatosAcademicos(DbContext context)
+    {
         if (YaSembrado(context))
         {
             return;
@@ -121,10 +144,8 @@ public sealed class DemoDataSeeder
         });
     }
 
-    /// <summary>Siembra los datos demo si aún no existen (versión asíncrona, para <c>UseAsyncSeeding</c>).</summary>
-    public async Task SeedAsync(DbContext context, CancellationToken cancellationToken = default)
+    private async Task SembrarDatosAcademicosAsync(DbContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
         if (await YaSembradoAsync(context, cancellationToken).ConfigureAwait(false))
         {
             return;
@@ -146,11 +167,39 @@ public sealed class DemoDataSeeder
         }, cancellationToken).ConfigureAwait(false);
     }
 
+    // El administrador demo no cuenta: así, si existiera antes que el resto, los datos académicos se siembran igual.
     private static bool YaSembrado(DbContext context)
-        => context.Set<Usuario>().Any(u => u.Email.EndsWith(DominioDemo));
+        => context.Set<Usuario>().Any(u => u.Email.EndsWith(DominioDemo) && u.Email != EmailAdministrador);
 
     private static Task<bool> YaSembradoAsync(DbContext context, CancellationToken cancellationToken)
-        => context.Set<Usuario>().AnyAsync(u => u.Email.EndsWith(DominioDemo), cancellationToken);
+        => context.Set<Usuario>().AnyAsync(u => u.Email.EndsWith(DominioDemo) && u.Email != EmailAdministrador, cancellationToken);
+
+    // Etapa independiente: administrador demo. Solo inserta si no existe su correo; nunca modifica filas existentes.
+    // Es un único INSERT (atómico); si hay una transacción activa (la de Migrate), SaveChanges la usa.
+    private void SembrarAdministrador(DbContext context)
+    {
+        if (context.Set<Usuario>().Any(u => u.Email == EmailAdministrador))
+        {
+            return;
+        }
+
+        context.Add(NuevoAdministrador());
+        context.SaveChanges();
+    }
+
+    private async Task SembrarAdministradorAsync(DbContext context, CancellationToken cancellationToken)
+    {
+        if (await context.Set<Usuario>().AnyAsync(u => u.Email == EmailAdministrador, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        context.Add(NuevoAdministrador());
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private Usuario NuevoAdministrador()
+        => new(EmailAdministrador, _passwordHasher.Hash(DemoPassword), NombreAdministrador, RolUsuario.Administrador, CreacionUtc);
 
     // Se guarda por etapas porque cada una necesita los Ids (IDENTITY) generados por la anterior.
     private void EjecutarEtapas(DbContext context)
@@ -202,19 +251,22 @@ public sealed class DemoDataSeeder
     private Usuario NuevoUsuario(string correo, string nombre, RolUsuario rol)
         => new(correo + DominioDemo, _passwordHasher.Hash(DemoPassword), nombre, rol, CreacionUtc);
 
-    // Etapa 2: perfiles académicos.
+    // Etapa 2: perfiles académicos. Se usan las sobrecargas que reciben el Usuario para que el dominio valide el rol.
     private static IEnumerable<object> CrearDocentesYEstudiantes(DatosDemo d)
     {
         for (var i = 0; i < DocentesDemo.Length; i++)
         {
             var doc = DocentesDemo[i];
-            d.Docentes.Add(new Docente(d.UsuariosDocentes[i].Id, doc.Codigo, doc.Departamento));
+            d.Docentes.Add(new Docente(d.UsuariosDocentes[i], doc.Codigo, doc.Departamento));
         }
 
         for (var i = 0; i < EstudiantesDemo.Length; i++)
         {
             var est = EstudiantesDemo[i];
-            d.Estudiantes.Add(new Estudiante(est.Cuenta, est.Nombre, est.Correo + DominioDemo, d.UsuariosEstudiantes[i]?.Id));
+            var usuario = d.UsuariosEstudiantes[i];
+            d.Estudiantes.Add(usuario is null
+                ? new Estudiante(est.Cuenta, est.Nombre, est.Correo + DominioDemo, usuarioId: null)
+                : new Estudiante(est.Cuenta, est.Nombre, est.Correo + DominioDemo, usuario));
         }
 
         return d.Docentes.Cast<object>().Concat(d.Estudiantes);

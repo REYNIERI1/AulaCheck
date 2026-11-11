@@ -65,9 +65,9 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("AjustesAsistencia", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_AjustesAsistencia_EstadoAnterior", "[EstadoAnterior] IN (N'Presente', N'Tarde', N'Ausente', N'Justificado')");
+                            t.HasCheckConstraint("CK_AjustesAsistencia_EstadoAnterior", "[EstadoAnterior] COLLATE Latin1_General_100_BIN2 IN (N'Presente', N'Tarde', N'Ausente', N'Justificado') AND DATALENGTH([EstadoAnterior]) = DATALENGTH(RTRIM([EstadoAnterior]))");
 
-                            t.HasCheckConstraint("CK_AjustesAsistencia_EstadoNuevo", "[EstadoNuevo] IN (N'Presente', N'Tarde', N'Ausente', N'Justificado')");
+                            t.HasCheckConstraint("CK_AjustesAsistencia_EstadoNuevo", "[EstadoNuevo] COLLATE Latin1_General_100_BIN2 IN (N'Presente', N'Tarde', N'Ausente', N'Justificado') AND DATALENGTH([EstadoNuevo]) = DATALENGTH(RTRIM([EstadoNuevo]))");
                         });
                 });
 
@@ -178,7 +178,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Asistencias", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_Asistencias_Estado", "[Estado] IN (N'Presente', N'Tarde', N'Ausente', N'Justificado')");
+                            t.HasCheckConstraint("CK_Asistencias_Estado", "[Estado] COLLATE Latin1_General_100_BIN2 IN (N'Presente', N'Tarde', N'Ausente', N'Justificado') AND DATALENGTH([Estado]) = DATALENGTH(RTRIM([Estado]))");
 
                             t.HasCheckConstraint("CK_Asistencias_MinutosConectado", "[MinutosConectado] >= 0");
 
@@ -305,7 +305,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Matriculas", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_Matriculas_Estado", "[Estado] IN (N'Activa', N'Retirada')");
+                            t.HasCheckConstraint("CK_Matriculas_Estado", "[Estado] COLLATE Latin1_General_100_BIN2 IN (N'Activa', N'Retirada') AND DATALENGTH([Estado]) = DATALENGTH(RTRIM([Estado]))");
                         });
                 });
 
@@ -395,7 +395,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("SesionesClase", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_SesionesClase_Estado", "[Estado] IN (N'Programada', N'EnCurso', N'Finalizada', N'Procesada')");
+                            t.HasCheckConstraint("CK_SesionesClase_Estado", "[Estado] COLLATE Latin1_General_100_BIN2 IN (N'Programada', N'EnCurso', N'Finalizada', N'Procesada') AND DATALENGTH([Estado]) = DATALENGTH(RTRIM([Estado]))");
 
                             t.HasCheckConstraint("CK_SesionesClase_FinProgramado", "[FinProgramadoUtc] > [InicioProgramadoUtc]");
 
@@ -471,7 +471,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("EventosParticipante", "integracion", t =>
                         {
-                            t.HasCheckConstraint("CK_EventosParticipante_TipoEvento", "[TipoEvento] IN (N'Ingreso', N'Salida')");
+                            t.HasCheckConstraint("CK_EventosParticipante_TipoEvento", "[TipoEvento] COLLATE Latin1_General_100_BIN2 IN (N'Ingreso', N'Salida') AND DATALENGTH([TipoEvento]) = DATALENGTH(RTRIM([TipoEvento]))");
                         });
                 });
 
@@ -550,7 +550,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Sincronizaciones", "integracion", t =>
                         {
-                            t.HasCheckConstraint("CK_Sincronizaciones_Resultado", "[Resultado] IN (N'EnCurso', N'Exitosa', N'Fallida')");
+                            t.HasCheckConstraint("CK_Sincronizaciones_Resultado", "[Resultado] COLLATE Latin1_General_100_BIN2 IN (N'EnCurso', N'Exitosa', N'Fallida') AND DATALENGTH([Resultado]) = DATALENGTH(RTRIM([Resultado]))");
                         });
                 });
 
@@ -593,7 +593,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("VinculosExternos", "integracion", t =>
                         {
-                            t.HasCheckConstraint("CK_VinculosExternos_TipoEntidad", "[TipoEntidad] IN (N'Docente', N'Estudiante', N'Asignatura', N'Matricula', N'SesionClase')");
+                            t.HasCheckConstraint("CK_VinculosExternos_TipoEntidad", "[TipoEntidad] COLLATE Latin1_General_100_BIN2 IN (N'Docente', N'Estudiante', N'Asignatura', N'Matricula', N'SesionClase') AND DATALENGTH([TipoEntidad]) = DATALENGTH(RTRIM([TipoEntidad]))");
                         });
                 });
 
@@ -609,6 +609,9 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<DateTime?>("BloqueadoHastaUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("CreadoEnUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -618,6 +621,10 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("IntentosFallidosConsecutivos")
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("NombreCompleto")
                         .IsRequired()
@@ -646,7 +653,9 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Usuarios", "seguridad", t =>
                         {
-                            t.HasCheckConstraint("CK_Usuarios_Rol", "[Rol] IN (N'Docente', N'Estudiante')");
+                            t.HasCheckConstraint("CK_Usuarios_IntentosFallidosConsecutivos", "[IntentosFallidosConsecutivos] >= 0");
+
+                            t.HasCheckConstraint("CK_Usuarios_Rol", "[Rol] COLLATE Latin1_General_100_BIN2 IN (N'Docente', N'Estudiante', N'Administrador') AND DATALENGTH([Rol]) = DATALENGTH(RTRIM([Rol]))");
                         });
                 });
 
@@ -707,8 +716,8 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.Docente", b =>
                 {
                     b.HasOne("AulaCheck.Domain.Entities.Seguridad.Usuario", "Usuario")
-                        .WithOne("Docente")
-                        .HasForeignKey("AulaCheck.Domain.Entities.Academico.Docente", "UsuarioId")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_Docentes_Usuarios_UsuarioId");
@@ -719,8 +728,8 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.Estudiante", b =>
                 {
                     b.HasOne("AulaCheck.Domain.Entities.Seguridad.Usuario", "Usuario")
-                        .WithOne("Estudiante")
-                        .HasForeignKey("AulaCheck.Domain.Entities.Academico.Estudiante", "UsuarioId")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Estudiantes_Usuarios_UsuarioId");
 
@@ -849,13 +858,6 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AulaCheck.Domain.Entities.Integracion.ReunionVirtual", b =>
                 {
                     b.Navigation("Eventos");
-                });
-
-            modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.Usuario", b =>
-                {
-                    b.Navigation("Docente");
-
-                    b.Navigation("Estudiante");
                 });
 #pragma warning restore 612, 618
         }

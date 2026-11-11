@@ -17,13 +17,15 @@ Los datos demo los siembra `DemoDataSeeder`
 |---|---|
 | Docente | `docente01@demo.aulacheck.test`, `docente02@demo.aulacheck.test` |
 | Estudiante | `estudiante01@demo.aulacheck.test` … `estudiante08@demo.aulacheck.test` |
+| Administrador | `admin@demo.aulacheck.test` ("[DEMO] Administrador"; desde la Fase 3) |
 
 `estudiante09` y `estudiante10` existen como estudiantes, pero **no tienen usuario**.
+El administrador demo **no tiene** ficha de docente ni de estudiante.
 
 ## Contenido
 | Tabla | Filas | Detalle |
 |---|---|---|
-| `seguridad.Usuarios` | 10 | 2 docentes y 8 estudiantes |
+| `seguridad.Usuarios` | 11 | 2 docentes, 8 estudiantes y 1 administrador |
 | `academico.Docentes` | 2 | |
 | `academico.Estudiantes` | 10 | 8 con usuario y 2 sin usuario |
 | `academico.Asignaturas` | 3 | `DEMO-PM1`, `DEMO-BD1`, `DEMO-RED`; sección `DEMO`, periodo `2026-III` |
@@ -58,7 +60,10 @@ Además hay un participante **no identificado**, `SIM-P-9001` ("[DEMO] Invitado 
 ## Cuándo y cómo se siembra
 - Se activa solo con `Database:SeedDemoData=true`. Está en `appsettings.Development.json`; en `appsettings.json` es `false`.
 - EF Core ejecuta la siembra al aplicar migraciones (`scripts\db-update.ps1`, que usa `dotnet ef database update`). La API no migra ni siembra al arrancar.
-- **Idempotente**: si ya existe algún usuario con correo `@demo.aulacheck.test`, no hace nada.
+- **Idempotente** y en dos partes independientes. Ninguna modifica filas existentes:
+  1. **Datos académicos** (todo lo anterior excepto el administrador): se omiten si ya existe algún usuario con correo `@demo.aulacheck.test` distinto de `admin@demo.aulacheck.test`.
+  2. **Administrador demo**: se crea solo si no existe `admin@demo.aulacheck.test`, **aunque los datos académicos ya existan**. Así, en una base sembrada en la Fase 2, el siguiente `scripts\db-update.ps1` agrega únicamente el administrador.
+- En una base vacía, los perfiles se crean con las sobrecargas `Docente(Usuario, …)` y `Estudiante(…, Usuario)`, que validan que el rol del usuario sea el correcto.
 - Se guarda por etapas, porque cada etapa necesita los Ids IDENTITY de la anterior: usuarios → docentes y estudiantes → asignaturas → matrículas y sesiones → participaciones, reunión y vínculos → eventos.
   - Si ya hay una transacción activa (la de `Migrate`), las etapas usan esa transacción.
   - Si no la hay, abre una transacción propia con la estrategia de reintentos.

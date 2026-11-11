@@ -41,12 +41,13 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     }
 
     [Fact]
-    public void LaMigracionInicialEstaAplicada()
+    public void LasMigracionesInicialYFase3EstanAplicadas()
     {
         var aplicadas = Db.Database.GetAppliedMigrations().ToList();
 
-        Assert.Single(aplicadas);
+        Assert.Equal(2, aplicadas.Count);
         Assert.EndsWith("_InicialAulaCheck", aplicadas[0], StringComparison.Ordinal);
+        Assert.EndsWith("_Fase3SeguridadYRoles", aplicadas[1], StringComparison.Ordinal);
 
         var enHistorial = Db.Database
             .SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM dbo.__EFMigrationsHistory WHERE MigrationId LIKE '%[_]InicialAulaCheck'")

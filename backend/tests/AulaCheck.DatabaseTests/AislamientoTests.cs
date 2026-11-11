@@ -19,7 +19,7 @@ public sealed class AislamientoTests(AislamientoFixture fixture) : PruebaTransac
     {
         var esperados = new Dictionary<string, long>
         {
-            ["seguridad.Usuarios"] = 10,
+            ["seguridad.Usuarios"] = 11,
             ["academico.Docentes"] = 2,
             ["academico.Estudiantes"] = 10,
             ["academico.Asignaturas"] = 3,
@@ -50,7 +50,7 @@ public sealed class AislamientoTests(AislamientoFixture fixture) : PruebaTransac
         // Dentro de la transacción se ve la fila nueva.
         Assert.Equal(_fixture.ConteosIniciales["seguridad.Usuarios"] + 1, Db.Usuarios.LongCount());
 
-        // Tras el rollback (en Dispose) la base vuelve a 10 usuarios; Dispose lo verifica y falla si no.
+        // Tras el rollback (en Dispose) la base vuelve a 11 usuarios; Dispose lo verifica y falla si no.
     }
 
     [Fact]

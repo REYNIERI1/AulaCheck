@@ -20,9 +20,11 @@ internal sealed class EstudianteConfiguration : IEntityTypeConfiguration<Estudia
         builder.Property(e => e.Activo).HasDefaultValue(true).ValueGeneratedNever();
 
         // Usuario opcional (un estudiante puede existir sin cuenta).
+        // N:1 sin navegación inversa (D-01): la unicidad la garantiza el índice filtrado UX_Estudiantes_UsuarioId.
+        // Con 1:1, EF desvinculaba en silencio al primer estudiante; ahora la base rechaza el segundo (2601).
         builder.HasOne(e => e.Usuario)
-            .WithOne(u => u.Estudiante)
-            .HasForeignKey<Estudiante>(e => e.UsuarioId)
+            .WithMany()
+            .HasForeignKey(e => e.UsuarioId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_Estudiantes_Usuarios_UsuarioId");

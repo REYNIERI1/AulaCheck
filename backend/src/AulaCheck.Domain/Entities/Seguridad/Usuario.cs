@@ -1,5 +1,4 @@
 using AulaCheck.Domain.Common;
-using AulaCheck.Domain.Entities.Academico;
 using AulaCheck.Domain.Enums;
 
 namespace AulaCheck.Domain.Entities.Seguridad;
@@ -8,6 +7,10 @@ namespace AulaCheck.Domain.Entities.Seguridad;
 /// Cuenta de acceso a AulaCheck (tabla <c>seguridad.Usuarios</c>).
 /// La contraseña se guarda solo como hash; nunca en texto plano.
 /// </summary>
+/// <remarks>
+/// No tiene navegaciones hacia <c>Docente</c> ni <c>Estudiante</c>: la relación es N:1 desde esas entidades
+/// (con índice único en <c>UsuarioId</c>), y los perfiles se consultan por <c>UsuarioId</c>.
+/// </remarks>
 public class Usuario : Entity
 {
     /// <summary>Constructor para EF Core.</summary>
@@ -52,18 +55,62 @@ public class Usuario : Entity
     /// <summary>Último inicio de sesión en UTC.</summary>
     public DateTime? UltimoAccesoUtc { get; private set; }
 
-    /// <summary>Perfil de docente asociado, si el usuario es docente.</summary>
-    public Docente? Docente { get; private set; }
+    /// <summary>Contraseñas incorrectas consecutivas desde el último acceso exitoso (o desde el último bloqueo).</summary>
+    public int IntentosFallidosConsecutivos { get; private set; }
 
-    /// <summary>Perfil de estudiante asociado, si el usuario es estudiante.</summary>
-    public Estudiante? Estudiante { get; private set; }
+    /// <summary>Momento (UTC) hasta el que la cuenta está bloqueada; <c>null</c> si no hay bloqueo.</summary>
+    public DateTime? BloqueadoHastaUtc { get; private set; }
 
     /// <summary>Reemplaza el hash de la contraseña.</summary>
     public void CambiarPasswordHash(string passwordHash)
         => PasswordHash = Guard.Texto(passwordHash, 512, nameof(passwordHash));
 
-    /// <summary>Registra un inicio de sesión exitoso.</summary>
-    public void RegistrarAcceso(DateTime fechaUtc) => UltimoAccesoUtc = fechaUtc;
+    /// <summary>Indica si la cuenta está bloqueada temporalmente en el instante <paramref name="ahoraUtc"/>.</summary>
+    public bool EstaBloqueado(DateTime ahoraUtc)
+        => BloqueadoHastaUtc is { } hasta && hasta > ahoraUtc;
+
+    /// <summary>
+    /// Registra una contraseña incorrecta. Al llegar a <paramref name="maxIntentos"/> intentos consecutivos,
+    /// bloquea la cuenta durante <paramref name="duracionBloqueo"/> y reinicia el contador.
+    /// </summary>
+    /// <returns><c>true</c> si este intento provocó el bloqueo de la cuenta.</returns>
+    /// <exception cref="ArgumentException">Si <paramref name="maxIntentos"/> o <paramref name="duracionBloqueo"/> no son positivos.</exception>
+    public bool RegistrarIntentoFallido(DateTime ahoraUtc, int maxIntentos, TimeSpan duracionBloqueo)
+    {
+        if (maxIntentos <= 0)
+        {
+            throw new ArgumentException("El número máximo de intentos debe ser mayor que cero.", nameof(maxIntentos));
+        }
+
+        if (duracionBloqueo <= TimeSpan.Zero)
+        {
+            throw new ArgumentException("La duración del bloqueo debe ser mayor que cero.", nameof(duracionBloqueo));
+        }
+
+        // Un bloqueo ya vencido no cuenta: se limpia antes de contar el nuevo intento.
+        if (BloqueadoHastaUtc is { } hasta && hasta <= ahoraUtc)
+        {
+            BloqueadoHastaUtc = null;
+        }
+
+        IntentosFallidosConsecutivos++;
+        if (IntentosFallidosConsecutivos < maxIntentos)
+        {
+            return false;
+        }
+
+        BloqueadoHastaUtc = ahoraUtc.Add(duracionBloqueo);
+        IntentosFallidosConsecutivos = 0;
+        return true;
+    }
+
+    /// <summary>Registra un inicio de sesión exitoso: reinicia el contador, limpia el bloqueo y actualiza el último acceso.</summary>
+    public void RegistrarAccesoExitoso(DateTime ahoraUtc)
+    {
+        IntentosFallidosConsecutivos = 0;
+        BloqueadoHastaUtc = null;
+        UltimoAccesoUtc = ahoraUtc;
+    }
 
     /// <summary>Activa la cuenta.</summary>
     public void Activar() => Activo = true;

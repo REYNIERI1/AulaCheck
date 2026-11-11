@@ -6,9 +6,21 @@ namespace AulaCheck.DatabaseTests.Infraestructura;
 /// </summary>
 public sealed class AislamientoFixture : IDisposable
 {
+    // Exclusión mutua con las pruebas E2E de AulaCheck.IntegrationTests (ver BloqueoAulaCheckDb).
+    private readonly FileStream _bloqueo;
+
     public AislamientoFixture()
     {
-        ConteosIniciales = BaseDePruebas.LeerConteos();
+        _bloqueo = BloqueoAulaCheckDb.Adquirir(TimeSpan.FromMinutes(10));
+        try
+        {
+            ConteosIniciales = BaseDePruebas.LeerConteos();
+        }
+        catch
+        {
+            _bloqueo.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Conteos leídos antes de ejecutar cualquier prueba de la colección.</summary>
@@ -16,12 +28,19 @@ public sealed class AislamientoFixture : IDisposable
 
     public void Dispose()
     {
-        var finales = BaseDePruebas.LeerConteos();
-        var diferencias = BaseDePruebas.Diferencias(ConteosIniciales, finales);
-        if (diferencias.Length > 0)
+        try
         {
-            throw new InvalidOperationException(
-                $"AulaCheckDB cambió tras la colección de pruebas: {diferencias}");
+            var finales = BaseDePruebas.LeerConteos();
+            var diferencias = BaseDePruebas.Diferencias(ConteosIniciales, finales);
+            if (diferencias.Length > 0)
+            {
+                throw new InvalidOperationException(
+                    $"AulaCheckDB cambió tras la colección de pruebas: {diferencias}");
+            }
+        }
+        finally
+        {
+            _bloqueo.Dispose();
         }
     }
 }

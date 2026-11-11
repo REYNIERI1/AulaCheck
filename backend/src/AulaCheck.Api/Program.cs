@@ -1,19 +1,34 @@
+using AulaCheck.Api.OpenApi;
+using AulaCheck.Api.Security;
 using AulaCheck.Application;
 using AulaCheck.Infrastructure;
 using AulaCheck.Integrations;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Secretos locales (no versionados): appsettings.{Environment}.local.json, p. ej. Jwt:SigningKey en desarrollo.
+// Se carga justo después de appsettings.{Environment}.json; las variables de entorno y la línea de comandos
+// (si se usan, solo para el proceso) mantienen su precedencia.
+AgregarConfiguracionLocal(builder);
 
 // Capas de la solución.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIntegrations(builder.Configuration);
 
+// Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.
+builder.Services.AddAulaCheckSecurity(builder.Configuration, builder.Environment);
+
 // API.
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    options.AddOperationTransformer<BearerSecurityRequirementTransformer>();
+});
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy("La API responde"));
 
@@ -26,7 +41,7 @@ app.UseStatusCodePages();
 // Solo HTTP (http://localhost:5250): HTTPS no está habilitado, por eso no se usa UseHttpsRedirection.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi(); // GET /openapi/v1.json
+    app.MapOpenApi().AllowAnonymous(); // GET /openapi/v1.json
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "AulaCheck API v1");
@@ -35,11 +50,46 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+static void AgregarConfiguracionLocal(WebApplicationBuilder builder)
+{
+    var entorno = builder.Environment.EnvironmentName;
+    var local = new JsonConfigurationSource
+    {
+        Path = $"appsettings.{entorno}.local.json",
+        Optional = true,
+        ReloadOnChange = false,
+        FileProvider = builder.Environment.ContentRootFileProvider,
+    };
+
+    IConfigurationBuilder configuracion = builder.Configuration;
+    var fuentes = configuracion.Sources;
+    var indice = -1;
+    for (var i = 0; i < fuentes.Count; i++)
+    {
+        if (fuentes[i] is JsonConfigurationSource json
+            && string.Equals(json.Path, $"appsettings.{entorno}.json", StringComparison.OrdinalIgnoreCase))
+        {
+            indice = i;
+        }
+    }
+
+    if (indice >= 0)
+    {
+        fuentes.Insert(indice + 1, local);
+    }
+    else
+    {
+        configuracion.Add(local);
+    }
+}
 
 /// <summary>Punto de entrada de la API; parcial y público para las pruebas con WebApplicationFactory.</summary>
 public partial class Program { }

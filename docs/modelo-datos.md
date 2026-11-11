@@ -22,7 +22,8 @@ Propiedad del arquitecto. Lo implementan backend-dev (entidades de dominio) y sq
    - Restricciones `UNIQUE` contra duplicados y `CHECK` para enums y rangos.
    - FK con `NO ACTION` (Restrict) por defecto, para no borrar historial académico en cascada. Solo hay cascada en hijos puramente dependientes (indicados abajo).
 5. **Fechas** en UTC (`datetime2`), con sufijo `Utc` en el nombre de la columna.
-6. **Enums** guardados como texto (`nvarchar(20)`) con `CHECK`, para que sean legibles en SSMS.
+6. **Enums** guardados como texto (`nvarchar(20)`) con `CHECK`, para que sean legibles en SSMS. Desde la Fase 3 (D-02), los CHECK son **estrictos**: distinguen mayúsculas y rechazan espacios. Expresión: `[Col] COLLATE Latin1_General_100_BIN2 IN (...) AND DATALENGTH([Col]) = DATALENGTH(RTRIM([Col]))`.
+7. **Usuario a Docente/Estudiante** (D-01, Fase 3): EF lo configura como N:1, sin navegación inversa, y la unicidad la garantiza el índice único. Así EF ya no desvincula en silencio: la base rechaza un segundo vínculo con el error 2601.
 
 ## Diagrama
 
@@ -55,10 +56,12 @@ erDiagram
 - `Email` nvarchar(256) **UNIQUE**
 - `PasswordHash` nvarchar(512) NOT NULL
 - `NombreCompleto` nvarchar(150)
-- `Rol` nvarchar(20), CHECK (`Docente`, `Estudiante`)
+- `Rol` nvarchar(20), CHECK (`Docente`, `Estudiante`, `Administrador`). Desde la Fase 3.
 - `Activo` bit, default 1
 - `CreadoEnUtc` datetime2, default `SYSUTCDATETIME()`
 - `UltimoAccesoUtc` datetime2 NULL
+- `IntentosFallidosConsecutivos` int, default 0, CHECK >= 0 (Fase 3, bloqueo de cuenta)
+- `BloqueadoHastaUtc` datetime2 NULL (Fase 3)
 
 ### Esquema `academico`
 **Docentes**

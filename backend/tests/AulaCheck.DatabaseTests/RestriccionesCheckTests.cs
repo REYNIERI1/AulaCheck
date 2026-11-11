@@ -16,7 +16,7 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
             $"INSERT INTO seguridad.Usuarios (Email, PasswordHash, NombreCompleto, Rol) VALUES ({"qa-" + Unico() + "@demo.aulacheck.test"}, N'hash-qa', N'[QA] Raw', {rol})");
 
     [Theory]
-    [InlineData("Administrador")]
+    [InlineData("Admin")]
     [InlineData("Docentes")]
     [InlineData("")]
     public void Usuario_RolInvalido_SeRechaza(string rol)
@@ -25,48 +25,92 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
     }
 
     /// <summary>
-    /// HALLAZGO D-02 (caracterización). Con la intercalación de AulaCheckDB (insensible a mayúsculas) y la regla de
-    /// SQL Server que ignora los espacios finales al comparar, los CHECK de enums aceptan variantes que no son
-    /// nombres válidos del enum.
+    /// REGRESIÓN D-02 (Fase 2 → corregido en Fase 3). Los CHECK de enums usan comparación binaria y rechazan espacios
+    /// finales, así que las variantes no canónicas ya no se aceptan.
     /// </summary>
     [Theory]
     [InlineData("docente")]
     [InlineData("DOCENTE")]
     [InlineData("Docente ")]
-    public void Hallazgo_CheckDeRolAceptaVariantesDeMayusculasYEspaciosFinales(string rol)
+    [InlineData("Docente  ")]
+    [InlineData(" Docente")]
+    [InlineData("administrador")]
+    [InlineData("Administrador ")]
+    [InlineData("ESTUDIANTE")]
+    public void Regresion_D02_CheckDeRolRechazaVariantesDeMayusculasYEspacios(string rol)
     {
-        Assert.Equal(1, InsertarUsuarioRaw(rol));
-    }
-
-    [Fact]
-    public void Hallazgo_CheckDeTipoEventoAceptaMinusculas()
-    {
-        var eventoId = Db.EventosParticipante.AsNoTracking().OrderBy(e => e.Id).Select(e => e.Id).First();
-
-        Assert.Equal(1, Db.Database.ExecuteSqlInterpolated($"UPDATE integracion.EventosParticipante SET TipoEvento = N'ingreso' WHERE Id = {eventoId}"));
+        var sql = SqlAssert.Falla(() => InsertarUsuarioRaw(rol), SqlAssert.Restriccion, "CK_Usuarios_Rol");
+        Assert.Equal(547, sql.Number);
     }
 
     [Theory]
-    [InlineData("docente")]
-    [InlineData("Docente ")]
-    public void Hallazgo_LecturaConEfDeUnRolNoCanonico(string rol)
+    [InlineData("ingreso")]
+    [InlineData("INGRESO")]
+    [InlineData("Ingreso ")]
+    [InlineData("salida")]
+    public void Regresion_D02_CheckDeTipoEventoRechazaVariantes(string tipo)
     {
-        var email = "qa-" + Unico() + "@demo.aulacheck.test";
-        Db.Database.ExecuteSqlInterpolated(
-            $"INSERT INTO seguridad.Usuarios (Email, PasswordHash, NombreCompleto, Rol) VALUES ({email}, N'hash-qa', N'[QA] Raw', {rol})");
+        var eventoId = Db.EventosParticipante.AsNoTracking().OrderBy(e => e.Id).Select(e => e.Id).First();
 
-        // EF lo materializa sin error como el valor canónico: el impacto se limita a datos no canónicos en la tabla
-        // (p. ej. un filtro SQL con comparación binaria o un reporte externo los vería distintos).
-        var usuario = Db.Usuarios.AsNoTracking().Single(u => u.Email == email);
-        Assert.Equal(Domain.Enums.RolUsuario.Docente, usuario.Rol);
+        var sql = SqlAssert.Falla(
+            () => Db.Database.ExecuteSqlInterpolated($"UPDATE integracion.EventosParticipante SET TipoEvento = {tipo} WHERE Id = {eventoId}"),
+            SqlAssert.Restriccion,
+            "CK_EventosParticipante_TipoEvento");
+        Assert.Equal(547, sql.Number);
+    }
+
+    [Theory]
+    [InlineData("Ingreso")]
+    [InlineData("Salida")]
+    public void Regresion_D02_CheckDeTipoEventoAceptaLosValoresCanonicos(string tipo)
+    {
+        var eventoId = Db.EventosParticipante.AsNoTracking().OrderBy(e => e.Id).Select(e => e.Id).First();
+
+        Assert.Equal(1, Db.Database.ExecuteSqlInterpolated($"UPDATE integracion.EventosParticipante SET TipoEvento = {tipo} WHERE Id = {eventoId}"));
+    }
+
+    [Theory]
+    [InlineData("activa", "CK_Matriculas_Estado", "UPDATE academico.Matriculas SET Estado = {0} WHERE Id = (SELECT MIN(Id) FROM academico.Matriculas)")]
+    [InlineData("Finalizada ", "CK_SesionesClase_Estado", "UPDATE academico.SesionesClase SET Estado = {0} WHERE Id = (SELECT MIN(Id) FROM academico.SesionesClase)")]
+    [InlineData("ESTUDIANTE", "CK_VinculosExternos_TipoEntidad", "UPDATE integracion.VinculosExternos SET TipoEntidad = {0} WHERE Id = (SELECT MIN(Id) FROM integracion.VinculosExternos WHERE TipoEntidad = N'Estudiante')")]
+    public void Regresion_D02_OtrosCheckDeEnumsRechazanVariantes(string valor, string restriccion, string sentencia)
+    {
+        SqlAssert.Falla(() => Db.Database.ExecuteSqlRaw(sentencia, valor), SqlAssert.Restriccion, restriccion);
     }
 
     [Theory]
     [InlineData("Docente")]
     [InlineData("Estudiante")]
+    [InlineData("Administrador")]
     public void Usuario_RolValido_SeAcepta(string rol)
     {
         Assert.Equal(1, InsertarUsuarioRaw(rol));
+    }
+
+    /// <summary>REGRESIÓN D-02: existen exactamente 9 CHECK de enums, todos binarios, habilitados y confiables.</summary>
+    [Fact]
+    public void Regresion_D02_HayNueveCheckDeEnumsBinariosYConfiables()
+    {
+        var esperados = new[]
+        {
+            "CK_AjustesAsistencia_EstadoAnterior",
+            "CK_AjustesAsistencia_EstadoNuevo",
+            "CK_Asistencias_Estado",
+            "CK_EventosParticipante_TipoEvento",
+            "CK_Matriculas_Estado",
+            "CK_SesionesClase_Estado",
+            "CK_Sincronizaciones_Resultado",
+            "CK_Usuarios_Rol",
+            "CK_VinculosExternos_TipoEntidad",
+        };
+
+        var binarios = Db.Database.SqlQueryRaw<string>(
+                "SELECT name + '|' + CAST(is_disabled AS varchar(1)) + CAST(is_not_trusted AS varchar(1)) + '|' + " +
+                "CASE WHEN definition LIKE '%datalength(rtrim(%' THEN 'rtrim' ELSE 'sin-rtrim' END AS [Value] " +
+                "FROM sys.check_constraints WHERE definition LIKE '%Latin1_General_100_BIN2%'")
+            .AsEnumerable().Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(esperados.Select(n => n + "|00|rtrim"), binarios);
     }
 
     [Theory]

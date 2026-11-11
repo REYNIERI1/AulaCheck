@@ -6,6 +6,8 @@ GO
 -- Uso: sqlcmd -S . -E -d AulaCheckDB -i database\verificacion\verificar-estructura.sql
 -- =============================================================================
 SET NOCOUNT ON;
+-- Necesario para el método XML .value() de la consulta de índices (sqlcmd lo deja en OFF si no se usa -I).
+SET QUOTED_IDENTIFIER ON;
 
 IF DB_NAME() <> N'AulaCheckDB'
 BEGIN
@@ -57,10 +59,30 @@ GO
 
 PRINT N'== Restricciones CHECK ==';
 SELECT OBJECT_SCHEMA_NAME(cc.parent_object_id) + N'.' + OBJECT_NAME(cc.parent_object_id) AS Tabla,
-       cc.name AS CheckConstraint, cc.definition AS Definicion
+       cc.name AS CheckConstraint, cc.definition AS Definicion,
+       cc.is_disabled AS Deshabilitado, cc.is_not_trusted AS NoConfiable
 FROM sys.check_constraints cc
 WHERE OBJECT_SCHEMA_NAME(cc.parent_object_id) IN (N'seguridad', N'academico', N'integracion')
 ORDER BY Tabla, cc.name;
+GO
+
+-- Fase 3 (D-02): los 9 CHECK de enums deben usar intercalación binaria y rechazar espacios finales.
+-- Esperado: Estrictos = 9, NoConfiables = 0.
+PRINT N'== CHECK de enums estrictos (Fase 3, D-02) ==';
+SELECT COUNT(*) AS ChecksDeEnum,
+       SUM(CASE WHEN cc.definition LIKE N'%COLLATE Latin1_General_100_BIN2%' AND cc.definition LIKE N'%datalength%rtrim%' THEN 1 ELSE 0 END) AS Estrictos,
+       SUM(CASE WHEN cc.is_not_trusted = 1 OR cc.is_disabled = 1 THEN 1 ELSE 0 END) AS NoConfiables
+FROM sys.check_constraints cc
+WHERE cc.name IN (N'CK_Usuarios_Rol', N'CK_Matriculas_Estado', N'CK_SesionesClase_Estado', N'CK_Asistencias_Estado',
+                  N'CK_AjustesAsistencia_EstadoAnterior', N'CK_AjustesAsistencia_EstadoNuevo',
+                  N'CK_VinculosExternos_TipoEntidad', N'CK_EventosParticipante_TipoEvento', N'CK_Sincronizaciones_Resultado');
+
+-- Fase 3: columnas de bloqueo de Usuarios (NULL en Tipo = la migración Fase3SeguridadYRoles no está aplicada).
+PRINT N'== Columnas de bloqueo de seguridad.Usuarios (Fase 3) ==';
+SELECT v.Columna, TYPE_NAME(c.user_type_id) AS Tipo, c.is_nullable AS Nulable, dc.definition AS DefaultSql
+FROM (VALUES (N'IntentosFallidosConsecutivos'), (N'BloqueadoHastaUtc')) v(Columna)
+LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID(N'seguridad.Usuarios') AND c.name = v.Columna
+LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id;
 GO
 
 PRINT N'== Índices (PK, UNIQUE, filtrados y no únicos) ==';
@@ -81,7 +103,13 @@ GO
 PRINT N'== Conteos de datos demo ==';
 IF OBJECT_ID(N'seguridad.Usuarios') IS NOT NULL
 BEGIN
-    SELECT N'Usuarios demo' AS Dato, COUNT(*) AS Total FROM seguridad.Usuarios WHERE Email LIKE N'%@demo.aulacheck.test'
+    SELECT N'Usuarios demo (11 tras la Fase 3)' AS Dato, COUNT(*) AS Total FROM seguridad.Usuarios WHERE Email LIKE N'%@demo.aulacheck.test'
+    UNION ALL SELECT N'Administrador demo (admin@demo.aulacheck.test)', COUNT(*) FROM seguridad.Usuarios
+        WHERE Email = N'admin@demo.aulacheck.test' AND Rol = N'Administrador'
+    UNION ALL SELECT N'Administrador demo con ficha de docente o estudiante (debe ser 0)', COUNT(*) FROM seguridad.Usuarios u
+        WHERE u.Email = N'admin@demo.aulacheck.test'
+          AND (EXISTS (SELECT 1 FROM academico.Docentes d WHERE d.UsuarioId = u.Id)
+               OR EXISTS (SELECT 1 FROM academico.Estudiantes e WHERE e.UsuarioId = u.Id))
     UNION ALL SELECT N'Usuarios demo con hash PBKDF2 (sin texto plano)', COUNT(*) FROM seguridad.Usuarios
         WHERE Email LIKE N'%@demo.aulacheck.test' AND LEN(PasswordHash) > 40
     UNION ALL SELECT N'Docentes demo', COUNT(*) FROM academico.Docentes WHERE CodigoEmpleado LIKE N'DEMO-D%'

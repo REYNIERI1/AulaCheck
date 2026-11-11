@@ -40,31 +40,124 @@ public sealed class IndiceFiltradoYReingresosTests(AislamientoFixture fixture) :
     }
 
     /// <summary>
-    /// HALLAZGO D-01 (caracterización del comportamiento actual). Si el usuario y su estudiante ya están rastreados
-    /// en el mismo DbContext, agregar un segundo estudiante con el mismo UsuarioId NO falla: por la relación 1:1
-    /// Usuario.Estudiante, EF "corrige" el grafo poniendo en NULL el UsuarioId del primer estudiante y guarda ambos.
-    /// El índice único nunca llega a dispararse y el primer estudiante pierde su cuenta en silencio.
+    /// REGRESIÓN D-01 (Fase 2 → corregido en Fase 3). Antes, con el usuario y su estudiante rastreados en el mismo
+    /// DbContext, EF "corregía" el grafo 1:1 poniendo en NULL el UsuarioId del primer estudiante. Ahora la relación es
+    /// N:1 con índice único: el segundo estudiante llega a la base, que lo rechaza (2601), y el primero conserva su cuenta.
     /// </summary>
     [Fact]
-    public void Hallazgo_EfDesvinculaEnSilencioAlPrimerEstudianteSiAmbosEstanRastreados()
+    public void Regresion_D01_DosEstudiantesRastreadosConElMismoUsuario_SeRechazaYElPrimeroConservaSuUsuario()
     {
-        var usuario = new Usuario($"qa-{Unico()}@demo.aulacheck.test", "hash-qa", "[QA] Estudiante", RolUsuario.Estudiante, Base);
+        var usuario = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] Estudiante", RolUsuario.Estudiante, Base);
         Db.Usuarios.Add(usuario);
         Db.SaveChanges();
-        var primero = new Estudiante("QA-" + Unico(), "[QA] Primero", $"qa-{Unico()}@demo.aulacheck.test", usuario.Id);
+        var primero = new Estudiante("QA-" + Unico(), "[QA] Primero", $"qa-{Unico()}@qa.aulacheck.test", usuario.Id);
         Db.Estudiantes.Add(primero);
         Db.SaveChanges();
 
-        var segundo = new Estudiante("QA-" + Unico(), "[QA] Segundo", $"qa-{Unico()}@demo.aulacheck.test", usuario.Id);
+        // Sin limpiar el rastreador: ambos estudiantes y el usuario siguen rastreados.
+        var segundo = new Estudiante("QA-" + Unico(), "[QA] Segundo", $"qa-{Unico()}@qa.aulacheck.test", usuario.Id);
         Db.Estudiantes.Add(segundo);
-        Db.SaveChanges(); // No lanza.
 
+        var sql = SqlAssert.Falla(() => Db.SaveChanges(), SqlAssert.Duplicado, "UX_Estudiantes_UsuarioId");
+        Assert.Equal(2601, sql.Number);
+
+        // En memoria y en la base, el primero conserva su UsuarioId.
+        Assert.Equal(usuario.Id, primero.UsuarioId);
         Db.ChangeTracker.Clear();
-        var enBase = Db.Estudiantes.AsNoTracking()
-            .Where(e => e.Id == primero.Id || e.Id == segundo.Id)
-            .ToDictionary(e => e.Id, e => e.UsuarioId);
-        Assert.Null(enBase[primero.Id]);          // el primero quedó sin usuario
-        Assert.Equal(usuario.Id, enBase[segundo.Id]);
+        Assert.Equal(usuario.Id, Db.Estudiantes.AsNoTracking().Where(e => e.Id == primero.Id).Select(e => e.UsuarioId).Single());
+        Assert.Equal(1, Db.Estudiantes.Count(e => e.UsuarioId == usuario.Id));
+    }
+
+    /// <summary>REGRESIÓN D-01, variante Docente (antes también era 1:1 con Usuario).</summary>
+    [Fact]
+    public void Regresion_D01_DosDocentesRastreadosConElMismoUsuario_SeRechazaYElPrimeroConservaSuUsuario()
+    {
+        var usuario = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] Docente", RolUsuario.Docente, Base);
+        Db.Usuarios.Add(usuario);
+        Db.SaveChanges();
+        var primero = new Docente(usuario, "QA-" + Unico());
+        Db.Docentes.Add(primero);
+        Db.SaveChanges();
+
+        var segundo = new Docente(usuario, "QA-" + Unico());
+        Db.Docentes.Add(segundo);
+
+        var sql = SqlAssert.Falla(() => Db.SaveChanges(), SqlAssert.Duplicado, "UX_Docentes_UsuarioId");
+        Assert.Equal(2601, sql.Number);
+
+        Assert.Equal(usuario.Id, primero.UsuarioId);
+        Db.ChangeTracker.Clear();
+        Assert.Equal(usuario.Id, Db.Docentes.AsNoTracking().Where(d => d.Id == primero.Id).Select(d => d.UsuarioId).Single());
+        Assert.Equal(1, Db.Docentes.Count(d => d.UsuarioId == usuario.Id));
+    }
+
+    /// <summary>REGRESIÓN D-01 con objetos sin guardar: dos estudiantes nuevos que apuntan al mismo Usuario nuevo.</summary>
+    [Fact]
+    public void Regresion_D01_DosEstudiantesNuevosConElMismoUsuarioNuevo_SeRechaza()
+    {
+        var usuario = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] Estudiante", RolUsuario.Estudiante, Base);
+        Db.Estudiantes.Add(new Estudiante("QA-" + Unico(), "[QA] A", $"qa-{Unico()}@qa.aulacheck.test", usuario));
+        Db.Estudiantes.Add(new Estudiante("QA-" + Unico(), "[QA] B", $"qa-{Unico()}@qa.aulacheck.test", usuario));
+
+        SqlAssert.Falla(() => Db.SaveChanges(), SqlAssert.Duplicado, "UX_Estudiantes_UsuarioId");
+    }
+
+    /// <summary>REGRESIÓN D-01 (dominio): las sobrecargas con <see cref="Usuario"/> validan el rol.</summary>
+    [Theory]
+    [InlineData(RolUsuario.Estudiante)]
+    [InlineData(RolUsuario.Administrador)]
+    public void Regresion_D01_DocenteConUsuarioDeOtroRol_SeRechazaEnElDominio(RolUsuario rol)
+    {
+        var usuario = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] Otro rol", rol, Base);
+
+        Assert.Throws<InvalidOperationException>(() => new Docente(usuario, "QA-" + Unico()));
+    }
+
+    [Theory]
+    [InlineData(RolUsuario.Docente)]
+    [InlineData(RolUsuario.Administrador)]
+    public void Regresion_D01_EstudianteConUsuarioDeOtroRol_SeRechazaEnElDominio(RolUsuario rol)
+    {
+        var usuario = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] Otro rol", rol, Base);
+
+        Assert.Throws<InvalidOperationException>(() => new Estudiante("QA-" + Unico(), "[QA] E", $"qa-{Unico()}@qa.aulacheck.test", usuario));
+        var estudiante = new Estudiante("QA-" + Unico(), "[QA] E", $"qa-{Unico()}@qa.aulacheck.test");
+        Assert.Throws<InvalidOperationException>(() => estudiante.AsociarUsuario(usuario));
+        Assert.Null(estudiante.UsuarioId);
+        Assert.Null(estudiante.Usuario);
+    }
+
+    [Fact]
+    public void Regresion_D01_SobrecargasConElRolCorrecto_SeAceptan()
+    {
+        var uDocente = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] D", RolUsuario.Docente, Base);
+        var uEstudiante = new Usuario($"qa-{Unico()}@qa.aulacheck.test", "hash-qa", "[QA] E", RolUsuario.Estudiante, Base);
+
+        var docente = new Docente(uDocente, "QA-" + Unico());
+        var estudiante = new Estudiante("QA-" + Unico(), "[QA] E", $"qa-{Unico()}@qa.aulacheck.test", uEstudiante);
+
+        Assert.Same(uDocente, docente.Usuario);
+        Assert.Same(uEstudiante, estudiante.Usuario);
+    }
+
+    [Fact]
+    public void Regresion_D01_EstudianteConOtroUsuarioAsociado_NoSeReasocia()
+    {
+        var estudiante = new Estudiante("QA-" + Unico(), "[QA] E", $"qa-{Unico()}@qa.aulacheck.test", usuarioId: 1000);
+
+        Assert.Throws<InvalidOperationException>(() => estudiante.AsociarUsuario(2000));
+        Assert.Equal(1000, estudiante.UsuarioId);
+    }
+
+    [Fact]
+    public void Regresion_D01_IndicesUnicosDeUsuarioIdExisten()
+    {
+        var indices = Db.Database.SqlQueryRaw<string>(
+                "SELECT i.name + ':' + CAST(i.is_unique AS varchar(1)) + ':' + CAST(i.has_filter AS varchar(1)) AS [Value] " +
+                "FROM sys.indexes i WHERE i.name IN ('UX_Docentes_UsuarioId', 'UX_Estudiantes_UsuarioId')")
+            .AsEnumerable().Order(StringComparer.Ordinal).ToList();
+
+        Assert.Equal(["UX_Docentes_UsuarioId:1:0", "UX_Estudiantes_UsuarioId:1:1"], indices);
     }
 
     [Fact]

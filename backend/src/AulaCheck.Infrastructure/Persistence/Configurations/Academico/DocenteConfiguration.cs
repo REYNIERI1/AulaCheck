@@ -17,9 +17,11 @@ internal sealed class DocenteConfiguration : IEntityTypeConfiguration<Docente>
         builder.Property(d => d.CodigoEmpleado).HasMaxLength(20).IsRequired();
         builder.Property(d => d.Departamento).HasMaxLength(100);
 
+        // N:1 sin navegación inversa (D-01): la unicidad la garantiza UX_Docentes_UsuarioId. Con 1:1, EF
+        // "corregía" el grafo y desvinculaba en silencio al primer perfil; ahora la base rechaza el segundo (2601).
         builder.HasOne(d => d.Usuario)
-            .WithOne(u => u.Docente)
-            .HasForeignKey<Docente>(d => d.UsuarioId)
+            .WithMany()
+            .HasForeignKey(d => d.UsuarioId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_Docentes_Usuarios_UsuarioId");

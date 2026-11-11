@@ -3,6 +3,7 @@
   <!-- TargetFramework, Nullable e ImplicitUsings se heredan de backend/Directory.Build.props. -->
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.0" />
     <!-- Necesario para las herramientas de EF Core (dotnet-ef); no se publica con la API. -->
@@ -10,6 +11,11 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <!-- Secretos locales (appsettings.*.local.json): se leen desde la carpeta del proyecto; nunca se copian a bin ni a publish. -->
+  <ItemGroup>
+    <Content Update="appsettings.*.local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>

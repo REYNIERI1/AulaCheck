@@ -11,7 +11,10 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
     public void Configure(EntityTypeBuilder<Usuario> builder)
     {
         builder.ToTable("Usuarios", Esquemas.Seguridad, t =>
-            t.HasCheckConstraint("CK_Usuarios_Rol", ConfiguracionComun.CheckEnum<RolUsuario>("Rol")));
+        {
+            t.HasCheckConstraint("CK_Usuarios_Rol", ConfiguracionComun.CheckEnum<RolUsuario>("Rol"));
+            t.HasCheckConstraint("CK_Usuarios_IntentosFallidosConsecutivos", "[IntentosFallidosConsecutivos] >= 0");
+        });
 
         builder.HasKey(u => u.Id).HasName("PK_Usuarios");
         builder.Property(u => u.Id).UseIdentityColumn();
@@ -30,8 +33,14 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.CreadoEnUtc).HasDefaultValueSql(ConfiguracionComun.AhoraUtcSql);
         builder.Property(u => u.UltimoAccesoUtc);
 
+        // Bloqueo por intentos fallidos (Fase 3). El DEFAULT 0 rellena las filas existentes al agregar la columna.
+        // ValueGeneratedNever: EF siempre envía el valor del dominio (incluido 0) y no lo trata como generado por la base.
+        builder.Property(u => u.IntentosFallidosConsecutivos).HasDefaultValue(0).ValueGeneratedNever();
+        builder.Property(u => u.BloqueadoHastaUtc);
+
         builder.HasIndex(u => u.Email).IsUnique().HasDatabaseName("UX_Usuarios_Email");
 
-        // Las relaciones 1:1 con Docente y Estudiante se configuran desde esas entidades (lado dependiente).
+        // Docente y Estudiante referencian a Usuario como N:1 sin navegación inversa (se configuran en esas entidades);
+        // la unicidad del vínculo la garantizan UX_Docentes_UsuarioId y UX_Estudiantes_UsuarioId.
     }
 }

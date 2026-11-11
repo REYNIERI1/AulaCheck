@@ -17,7 +17,7 @@ public sealed class SeguridadYDatosDemoTests(AislamientoFixture fixture) : Prueb
     {
         var hashes = Db.Usuarios.AsNoTracking().Select(u => u.PasswordHash).ToList();
 
-        Assert.Equal(10, hashes.Count);
+        Assert.Equal(11, hashes.Count);
         Assert.All(hashes, h =>
         {
             Assert.NotEqual(DemoDataSeeder.DemoPassword, h);
@@ -81,9 +81,12 @@ public sealed class SeguridadYDatosDemoTests(AislamientoFixture fixture) : Prueb
     {
         var usuarios = Db.Usuarios.AsNoTracking().ToList();
 
-        Assert.Equal(10, usuarios.Count);
+        Assert.Equal(11, usuarios.Count);
         Assert.Equal(2, usuarios.Count(u => u.Rol == RolUsuario.Docente));
         Assert.Equal(8, usuarios.Count(u => u.Rol == RolUsuario.Estudiante));
+        Assert.Equal(1, usuarios.Count(u => u.Rol == RolUsuario.Administrador));
+        Assert.Equal("admin@demo.aulacheck.test", usuarios.Single(u => u.Rol == RolUsuario.Administrador).Email);
+        Assert.DoesNotContain(usuarios, u => u.Email.EndsWith("@qa.aulacheck.test", StringComparison.Ordinal) || u.NombreCompleto.StartsWith("[QA]", StringComparison.Ordinal));
         Assert.All(usuarios, u =>
         {
             Assert.StartsWith(DemoDataSeeder.PrefijoDemo, u.NombreCompleto, StringComparison.Ordinal);
