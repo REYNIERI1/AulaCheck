@@ -1,0 +1,6 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFramework, Nullable e ImplicitUsings se heredan de backend/Directory.Build.props. -->
+  <!-- El dominio no tiene dependencias externas. -->
+
+</Project>

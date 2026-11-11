@@ -18,6 +18,10 @@ $env:NUGET_HTTP_CACHE_PATH = Join-Path $root '.nuget\http-cache'
 # Evitan efectos globales de la "primera ejecución" del SDK:
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'             # no agregar carpetas al PATH de usuario
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'          # no crear certificados en el almacén del usuario
+# Evitan procesos de compilación residentes (no quedan MSBuild/VBCSCompiler en segundo plano):
+$env:MSBUILDDISABLENODEREUSE = '1'
+$env:DOTNET_CLI_USE_MSBUILD_SERVER = '0'
+$env:UseSharedCompilation = 'false'
 $env:DOTNET_NOLOGO = '1'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'

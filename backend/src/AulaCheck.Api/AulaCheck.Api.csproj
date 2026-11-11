@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- TargetFramework, Nullable e ImplicitUsings se heredan de backend/Directory.Build.props. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AulaCheck.Application\AulaCheck.Application.csproj" />
+    <ProjectReference Include="..\AulaCheck.Infrastructure\AulaCheck.Infrastructure.csproj" />
+    <ProjectReference Include="..\AulaCheck.Integrations\AulaCheck.Integrations.csproj" />
+  </ItemGroup>
+
+</Project>
