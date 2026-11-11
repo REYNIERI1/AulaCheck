@@ -14,6 +14,10 @@ if (-not (Test-Path $dotnetExe)) {
 $env:DOTNET_ROOT = $dotnetDir
 $env:DOTNET_CLI_HOME = Join-Path $root '.dotnet-home'      # herramientas y estado de primera ejecución
 $env:NUGET_PACKAGES = Join-Path $root '.nuget\packages'    # caché de paquetes propia del proyecto
+$env:NUGET_HTTP_CACHE_PATH = Join-Path $root '.nuget\http-cache'
+# Evitan efectos globales de la "primera ejecución" del SDK:
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'             # no agregar carpetas al PATH de usuario
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'          # no crear certificados en el almacén del usuario
 $env:DOTNET_NOLOGO = '1'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
