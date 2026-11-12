@@ -32,11 +32,37 @@ public class SesionClaseTests
         Assert.Throws<ArgumentException>(() => new SesionClase(1, "Sesión", Inicio, Inicio.AddMinutes(minutos)));
     }
 
-    [Fact]
-    public void Constructor_FinUnTickDespues_SeAcepta()
+    /// <summary>
+    /// Fase 6: la duración debe estar entre 15 y 480 minutos (ambos incluidos). Sustituye a la prueba anterior
+    /// "fin un tick después se acepta", que dejó de ser válida con la regla nueva.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 14, 59, false)] // 14:59
+    [InlineData(0, 15, 0, true)] // 15:00 (mínimo)
+    [InlineData(0, 15, 1, true)]
+    [InlineData(7, 59, 59, true)]
+    [InlineData(8, 0, 0, true)] // 480:00 (máximo)
+    [InlineData(8, 0, 1, false)] // 480:01
+    public void Constructor_LimitesDeDuracion(int horas, int minutos, int segundos, bool valida)
     {
-        var sesion = new SesionClase(1, "Sesión", Inicio, Inicio.AddTicks(1));
-        Assert.Equal(Inicio.AddTicks(1), sesion.FinProgramadoUtc);
+        var fin = Inicio.Add(new TimeSpan(horas, minutos, segundos));
+        if (valida)
+        {
+            Assert.Equal(fin, new SesionClase(1, "Sesión", Inicio, fin).FinProgramadoUtc);
+        }
+        else
+        {
+            var ex = Assert.Throws<ArgumentException>(() => new SesionClase(1, "Sesión", Inicio, fin));
+            Assert.Equal("finProgramadoUtc", ex.ParamName);
+        }
+    }
+
+    [Fact]
+    public void Constructor_LimitesDeDuracion_AUnTick()
+    {
+        Assert.Throws<ArgumentException>(() => new SesionClase(1, "Sesión", Inicio, Inicio.AddMinutes(15).AddTicks(-1)));
+        Assert.Throws<ArgumentException>(() => new SesionClase(1, "Sesión", Inicio, Inicio.AddMinutes(480).AddTicks(1)));
+        Assert.Throws<ArgumentException>(() => new SesionClase(1, "Sesión", Inicio, Inicio.AddTicks(1)));
     }
 
     [Theory]

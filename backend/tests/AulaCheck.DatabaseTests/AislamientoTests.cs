@@ -36,13 +36,14 @@ public sealed class AislamientoTests(AislamientoFixture fixture) : PruebaTransac
             ["integracion.ReunionesVirtuales"] = 1,
             ["integracion.EventosParticipante"] = 26,
             ["seguridad.TokensRevocados"] = 0,
+            ["academico.AuditoriaSesiones"] = 0, // Fase 6: la tabla nace vacía y las pruebas nunca dejan filas
         };
 
         var bitacoras = _fixture.ConteosIniciales["integracion.Sincronizaciones"];
         Assert.True(sincronizado ? bitacoras >= 1 : bitacoras == 0, $"integracion.Sincronizaciones: {bitacoras} filas (sincronizado: {sincronizado})");
         Assert.Equal(bitacoras, Db.Sincronizaciones.LongCount(s => s.Proveedor == DatosCanvasImportados.Proveedor && s.Resultado != ResultadoSincronizacion.EnCurso));
 
-        Assert.Equal(14, _fixture.ConteosIniciales.Count);
+        Assert.Equal(15, _fixture.ConteosIniciales.Count); // Fase 6: + academico.AuditoriaSesiones
         foreach (var (tabla, filas) in esperados)
         {
             Assert.True(filas == _fixture.ConteosIniciales[tabla], $"{tabla}: esperado {filas}, real {_fixture.ConteosIniciales[tabla]}");

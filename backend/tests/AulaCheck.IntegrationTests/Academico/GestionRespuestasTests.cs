@@ -48,7 +48,10 @@ public sealed class GestionRespuestasTests(FakeApiFactory factory) : IClassFixtu
         var json = Parse(texto);
         var id = json.GetProperty("id").GetInt32();
         Assert.Equal($"/api/asignaturas/{id}", r.Headers.Location!.AbsolutePath);
-        Assert.Equal(["activa", "codigo", "docente", "estudiantesMatriculados", "id", "nombre", "periodo", "seccion"], Http.Propiedades(json));
+        // Fase 6: AsignaturaDto agrega los parámetros de asistencia predeterminados (cambio aditivo).
+        Assert.Equal(["activa", "codigo", "docente", "estudiantesMatriculados", "id", "nombre", "periodo", "porcentajeMinimoPredeterminado", "seccion", "toleranciaMinutosPredeterminada"], Http.Propiedades(json));
+        Assert.Equal(10, json.GetProperty("toleranciaMinutosPredeterminada").GetInt32());
+        Assert.Equal(75m, json.GetProperty("porcentajeMinimoPredeterminado").GetDecimal());
         Assert.Equal(["codigoEmpleado", "id", "nombreCompleto"], Http.Propiedades(json.GetProperty("docente")));
         Assert.Equal($"QA-{s}", json.GetProperty("codigo").GetString());       // recortado
         Assert.Equal("[QA] Nueva", json.GetProperty("nombre").GetString());

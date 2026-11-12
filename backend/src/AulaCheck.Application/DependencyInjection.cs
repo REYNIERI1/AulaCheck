@@ -1,6 +1,7 @@
 using AulaCheck.Application.Academico;
 using AulaCheck.Application.Auth;
 using AulaCheck.Application.Integraciones;
+using AulaCheck.Application.Sesiones;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,12 @@ public static class DependencyInjection
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SincronizacionCanvasOptions>, SincronizacionCanvasOptionsValidator>());
         services.AddScoped<SincronizacionCanvasService>();
         services.AddScoped<ConsultaSincronizacionesService>();
+
+        // Sesiones de clase (Fase 6). Las opciones (Sesiones) las enlaza la API; aquí solo se registra su validador.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SesionesOptions>, SesionesOptionsValidator>());
+        services.AddScoped<SesionesClaseService>();
+        services.AddScoped<AuditoriaSesionesService>();
+        services.AddScoped<ParametrosAsistenciaService>();
 
         return services;
     }

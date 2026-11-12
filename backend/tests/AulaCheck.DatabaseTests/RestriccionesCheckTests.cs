@@ -87,15 +87,16 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
         Assert.Equal(1, InsertarUsuarioRaw(rol));
     }
 
-    /// <summary>REGRESIÓN D-02: existen exactamente 9 CHECK de enums, todos binarios, habilitados y confiables.</summary>
+    /// <summary>REGRESIÓN D-02: existen exactamente 10 CHECK de enums (9 + CK_AuditoriaSesiones_Accion de la Fase 6), todos binarios, habilitados y confiables.</summary>
     [Fact]
-    public void Regresion_D02_HayNueveCheckDeEnumsBinariosYConfiables()
+    public void Regresion_D02_HayDiezCheckDeEnumsBinariosYConfiables()
     {
         var esperados = new[]
         {
             "CK_AjustesAsistencia_EstadoAnterior",
             "CK_AjustesAsistencia_EstadoNuevo",
             "CK_Asistencias_Estado",
+            "CK_AuditoriaSesiones_Accion",
             "CK_EventosParticipante_TipoEvento",
             "CK_Matriculas_Estado",
             "CK_SesionesClase_Estado",
@@ -188,12 +189,28 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
     [Fact]
     public void Sesion_EstadoInvalido_SeRechaza()
     {
+        // Fase 6: 'Cancelada' pasó a ser válido; se usan valores que siguen fuera del dominio.
         var sesion = CrearSesionDePrueba();
 
-        SqlAssert.Falla(
-            () => Db.Database.ExecuteSqlInterpolated($"UPDATE academico.SesionesClase SET Estado = N'Cancelada' WHERE Id = {sesion.Id}"),
-            SqlAssert.Restriccion,
-            "CK_SesionesClase_Estado");
+        foreach (var invalido in new[] { "Suspendida", "cancelada", "Cancelada ", "Anulada" })
+        {
+            SqlAssert.Falla(
+                () => Db.Database.ExecuteSqlInterpolated($"UPDATE academico.SesionesClase SET Estado = {invalido} WHERE Id = {sesion.Id}"),
+                SqlAssert.Restriccion,
+                "CK_SesionesClase_Estado");
+        }
+    }
+
+    [Theory]
+    [InlineData("Programada")]
+    [InlineData("EnCurso")]
+    [InlineData("Finalizada")]
+    [InlineData("Procesada")]
+    [InlineData("Cancelada")]
+    public void Sesion_EstadosCanonicos_SeAceptan_IncluidaCanceladaDeLaFase6(string estado)
+    {
+        var sesion = CrearSesionDePrueba();
+        Assert.Equal(1, Db.Database.ExecuteSqlInterpolated($"UPDATE academico.SesionesClase SET Estado = {estado} WHERE Id = {sesion.Id}"));
     }
 
     [Theory]

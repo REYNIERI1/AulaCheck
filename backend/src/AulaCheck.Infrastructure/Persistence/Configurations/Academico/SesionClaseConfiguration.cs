@@ -44,6 +44,14 @@ internal sealed class SesionClaseConfiguration : IEntityTypeConfiguration<Sesion
             .HasDefaultValue(SesionClase.PorcentajeMinimoPorDefecto)
             .ValueGeneratedNever();
 
+        // Fase 6: el DEFAULT 0 rellena las sesiones existentes (sus parametros son los predeterminados).
+        builder.Property(s => s.ParametrosPersonalizados)
+            .HasDefaultValue(false)
+            .ValueGeneratedNever();
+
+        // Fase 6: agrupa las sesiones de una recurrencia (solo para consultar; cada sesion es independiente).
+        builder.Property(s => s.SerieId);
+
         builder.HasOne(s => s.Asignatura)
             .WithMany(a => a.Sesiones)
             .HasForeignKey(s => s.AsignaturaId)
@@ -52,5 +60,14 @@ internal sealed class SesionClaseConfiguration : IEntityTypeConfiguration<Sesion
 
         builder.HasIndex(s => new { s.AsignaturaId, s.InicioProgramadoUtc })
             .HasDatabaseName("IX_SesionesClase_AsignaturaId_InicioProgramadoUtc");
+
+        // Fase 6: sin duplicados de horario por asignatura entre las sesiones no canceladas. Respalda en la base la
+        // regla de conflictos de horario. El indice anterior (sin filtro) se conserva: cubre tambien las canceladas.
+        builder.HasIndex(s => new { s.AsignaturaId, s.InicioProgramadoUtc }, "UX_SesionesClase_Asignatura_Inicio")
+            .IsUnique()
+            .HasFilter("[Estado] <> N'Cancelada'");
+
+        // Fase 6: filtro ?serieId= del listado de sesiones.
+        builder.HasIndex(s => s.SerieId).HasDatabaseName("IX_SesionesClase_SerieId");
     }
 }

@@ -40,6 +40,8 @@ public class AulaCheckDbContext : DbContext
 
     public DbSet<AjusteAsistencia> AjustesAsistencia => Set<AjusteAsistencia>();
 
+    public DbSet<AuditoriaSesion> AuditoriaSesiones => Set<AuditoriaSesion>();
+
     // Esquema integracion (fuentes SIMULADAS: CanvasSimulator / ZoomSimulator)
     public DbSet<VinculoExterno> VinculosExternos => Set<VinculoExterno>();
 

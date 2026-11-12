@@ -187,5 +187,7 @@ public sealed class AsignaturasController(AsignaturasService asignaturas) : Cont
             a.Periodo,
             a.Activa,
             new DocenteResumenResponse(a.Docente.Id, a.Docente.NombreCompleto, a.Docente.CodigoEmpleado),
-            a.EstudiantesMatriculados);
+            a.EstudiantesMatriculados,
+            a.ToleranciaMinutosPredeterminada,
+            a.PorcentajeMinimoPredeterminado);
 }

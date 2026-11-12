@@ -19,7 +19,7 @@ public static class BaseDePruebas
 
     public const string NombreColeccion = "AulaCheckDB (transacciones con rollback)";
 
-    /// <summary>Las 14 tablas del modelo, con su esquema (13 + seguridad.TokensRevocados de la Fase 4).</summary>
+    /// <summary>Las 15 tablas del modelo, con su esquema (13 + seguridad.TokensRevocados de la Fase 4 + academico.AuditoriaSesiones de la Fase 6).</summary>
     public static readonly string[] Tablas =
     [
         "seguridad.Usuarios",
@@ -36,6 +36,7 @@ public static class BaseDePruebas
         "integracion.EventosParticipante",
         "integracion.Sincronizaciones",
         "seguridad.TokensRevocados",
+        "academico.AuditoriaSesiones",
     ];
 
     /// <summary>Aborta si la cadena no apunta exactamente a AulaCheckDB con autenticación de Windows.</summary>

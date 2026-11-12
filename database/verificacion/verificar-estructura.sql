@@ -129,6 +129,72 @@ IF COL_LENGTH(N'seguridad.Usuarios', N'SelloSeguridad') IS NOT NULL
           FROM seguridad.Usuarios;');
 GO
 
+-- Fase 6: parámetros de asistencia, sesiones canceladas/recurrentes y auditoría de sesiones.
+-- Esperado: 8 columnas presentes (Tipo no NULL); ToleranciaMinutosPredeterminada DEFAULT ((10)),
+-- PorcentajeMinimoPredeterminado decimal(5,2) DEFAULT ((75.0)), ParametrosPersonalizados DEFAULT (CONVERT([bit],(0))),
+-- SerieId NULL, Detalle nvarchar(4000) NULL. NULL en Tipo = la migración Fase6SesionesYAuditoria no está aplicada.
+PRINT N'== Columnas de la Fase 6 ==';
+SELECT v.Tabla, v.Columna, TYPE_NAME(c.user_type_id) AS Tipo,
+       CASE WHEN TYPE_NAME(c.user_type_id) = N'nvarchar' THEN c.max_length / 2 END AS Longitud,
+       CASE WHEN TYPE_NAME(c.user_type_id) = N'decimal' THEN CONCAT(c.precision, N',', c.scale) END AS Precision,
+       c.is_nullable AS Nulable, c.is_identity AS Identidad, dc.definition AS DefaultSql
+FROM (VALUES (N'academico.Asignaturas', N'ToleranciaMinutosPredeterminada', 1),
+             (N'academico.Asignaturas', N'PorcentajeMinimoPredeterminado', 2),
+             (N'academico.SesionesClase', N'ParametrosPersonalizados', 3),
+             (N'academico.SesionesClase', N'SerieId', 4),
+             (N'academico.AuditoriaSesiones', N'Id', 5),
+             (N'academico.AuditoriaSesiones', N'Accion', 6),
+             (N'academico.AuditoriaSesiones', N'FechaUtc', 7),
+             (N'academico.AuditoriaSesiones', N'Detalle', 8)) v(Tabla, Columna, Orden)
+LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID(v.Tabla) AND c.name = v.Columna
+LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id
+ORDER BY v.Orden;
+
+-- Esperado: 11 filas con Existe = 1 y NoConfiable = 0 (o NULL en índices). CK_SesionesClase_Estado incluye
+-- N'Cancelada'; los dos CHECK de enum (Estado y Accion) son estrictos (D-02); UX filtrado WHERE ([Estado]<>N'Cancelada').
+PRINT N'== Restricciones e índices de la Fase 6 ==';
+SELECT v.Objeto, v.Esperado,
+       CASE WHEN i.name IS NOT NULL OR fk.name IS NOT NULL OR cc.name IS NOT NULL THEN 1 ELSE 0 END AS Existe,
+       i.is_unique AS EsUnico, i.filter_definition AS Filtro,
+       STUFF((SELECT N', ' + COL_NAME(ic.object_id, ic.column_id)
+              FROM sys.index_columns ic
+              WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 0
+              ORDER BY ic.key_ordinal
+              FOR XML PATH(N''), TYPE).value(N'.', N'nvarchar(max)'), 1, 2, N'') AS Columnas,
+       fk.delete_referential_action_desc AS AlBorrar,
+       COALESCE(fk.is_not_trusted, cc.is_not_trusted) AS NoConfiable,
+       CASE WHEN cc.name IS NULL THEN NULL
+            WHEN v.Objeto IN (N'CK_SesionesClase_Estado', N'CK_AuditoriaSesiones_Accion')
+                 THEN CASE WHEN cc.definition LIKE N'%COLLATE Latin1_General_100_BIN2%' AND cc.definition LIKE N'%datalength%rtrim%' THEN 1 ELSE 0 END
+       END AS EnumEstricto,
+       CASE WHEN v.Objeto = N'CK_SesionesClase_Estado' THEN CASE WHEN cc.definition LIKE N'%N''Cancelada''%' THEN 1 ELSE 0 END END AS IncluyeCancelada
+FROM (VALUES (N'academico.Asignaturas', N'CK_Asignaturas_ToleranciaMinutosPredeterminada', N'CHECK 0-60'),
+             (N'academico.Asignaturas', N'CK_Asignaturas_PorcentajeMinimoPredeterminado', N'CHECK 0-100'),
+             (N'academico.SesionesClase', N'CK_SesionesClase_Estado', N'CHECK enum estricto con Cancelada'),
+             (N'academico.SesionesClase', N'IX_SesionesClase_SerieId', N'(SerieId)'),
+             (N'academico.SesionesClase', N'UX_SesionesClase_Asignatura_Inicio', N'UNIQUE (AsignaturaId, InicioProgramadoUtc) filtrado'),
+             (N'academico.AuditoriaSesiones', N'CK_AuditoriaSesiones_Accion', N'CHECK enum estricto'),
+             (N'academico.AuditoriaSesiones', N'FK_AuditoriaSesiones_SesionesClase_SesionClaseId', N'FK -> academico.SesionesClase, NO_ACTION'),
+             (N'academico.AuditoriaSesiones', N'FK_AuditoriaSesiones_Usuarios_UsuarioId', N'FK -> seguridad.Usuarios, NO_ACTION'),
+             (N'academico.AuditoriaSesiones', N'IX_AuditoriaSesiones_SesionClaseId_FechaUtc', N'(SesionClaseId, FechaUtc)'),
+             (N'academico.AuditoriaSesiones', N'IX_AuditoriaSesiones_FechaUtc', N'(FechaUtc)'),
+             (N'academico.AuditoriaSesiones', N'IX_AuditoriaSesiones_UsuarioId_FechaUtc', N'(UsuarioId, FechaUtc)')) v(Tabla, Objeto, Esperado)
+LEFT JOIN sys.indexes i ON i.object_id = OBJECT_ID(v.Tabla) AND i.name = v.Objeto
+LEFT JOIN sys.foreign_keys fk ON fk.parent_object_id = OBJECT_ID(v.Tabla) AND fk.name = v.Objeto
+LEFT JOIN sys.check_constraints cc ON cc.parent_object_id = OBJECT_ID(v.Tabla) AND cc.name = v.Objeto;
+
+-- Esperado tras la migración: FueraDeDefault = 0 en ambas filas (asignaturas con 10/75 y sesiones previas con
+-- ParametrosPersonalizados = 0 y SerieId NULL), mientras no se creen datos nuevos de la Fase 6.
+IF COL_LENGTH(N'academico.SesionesClase', N'ParametrosPersonalizados') IS NOT NULL
+    EXEC (N'SELECT N''Asignaturas'' AS Tabla, COUNT(*) AS Filas,
+                 SUM(CASE WHEN ToleranciaMinutosPredeterminada <> 10 OR PorcentajeMinimoPredeterminado <> 75 THEN 1 ELSE 0 END) AS FueraDeDefault
+          FROM academico.Asignaturas
+          UNION ALL
+          SELECT N''SesionesClase'', COUNT(*),
+                 SUM(CASE WHEN ParametrosPersonalizados <> 0 OR SerieId IS NOT NULL THEN 1 ELSE 0 END)
+          FROM academico.SesionesClase;');
+GO
+
 PRINT N'== Índices (PK, UNIQUE, filtrados y no únicos) ==';
 SELECT OBJECT_SCHEMA_NAME(i.object_id) + N'.' + OBJECT_NAME(i.object_id) AS Tabla,
        i.name AS Indice, i.is_primary_key AS EsPK, i.is_unique AS EsUnico,

@@ -66,7 +66,10 @@ public sealed record DocenteResumenResponse(int Id, string NombreCompleto, strin
     }
 }
 
-/// <summary><c>AsignaturaDto</c>. <c>EstudiantesMatriculados</c> cuenta solo las matrículas activas.</summary>
+/// <summary>
+/// <c>AsignaturaDto</c>. <c>EstudiantesMatriculados</c> cuenta solo las matrículas activas. La Fase 6 agrega los
+/// parámetros de asistencia predeterminados (cambio aditivo; tienen valor por defecto en el constructor).
+/// </summary>
 public sealed record AsignaturaResponse(
     int Id,
     string Codigo,
@@ -75,7 +78,9 @@ public sealed record AsignaturaResponse(
     string Periodo,
     bool Activa,
     DocenteResumenResponse Docente,
-    int EstudiantesMatriculados);
+    int EstudiantesMatriculados,
+    int ToleranciaMinutosPredeterminada = 10,
+    decimal PorcentajeMinimoPredeterminado = 75m);
 
 /// <summary><c>EstudianteDto</c>. <c>UsuarioId</c> es <c>null</c> si no tiene cuenta.</summary>
 public sealed record EstudianteResponse(

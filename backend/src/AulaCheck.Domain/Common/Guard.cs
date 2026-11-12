@@ -60,6 +60,17 @@ internal static class Guard
         return value;
     }
 
+    /// <summary>Exige un decimal con a lo sumo <paramref name="decimales"/> cifras decimales significativas.</summary>
+    public static decimal MaxDecimales(decimal value, int decimales, string paramName)
+    {
+        if (decimal.Round(value, decimales) != value)
+        {
+            throw new ArgumentException($"El campo '{paramName}' admite a lo sumo {decimales} decimales.", paramName);
+        }
+
+        return value;
+    }
+
     /// <summary>Exige un entero dentro del rango [min, max].</summary>
     public static int Rango(int value, int min, int max, string paramName)
     {

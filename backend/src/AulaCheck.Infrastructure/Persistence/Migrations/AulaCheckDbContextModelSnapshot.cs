@@ -101,10 +101,19 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal>("PorcentajeMinimoPredeterminado")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(75m);
+
                     b.Property<string>("Seccion")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("ToleranciaMinutosPredeterminada")
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
 
                     b.HasKey("Id")
                         .HasName("PK_Asignaturas");
@@ -116,7 +125,12 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Asignaturas_Codigo_Seccion_Periodo");
 
-                    b.ToTable("Asignaturas", "academico");
+                    b.ToTable("Asignaturas", "academico", t =>
+                        {
+                            t.HasCheckConstraint("CK_Asignaturas_PorcentajeMinimoPredeterminado", "[PorcentajeMinimoPredeterminado] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_Asignaturas_ToleranciaMinutosPredeterminada", "[ToleranciaMinutosPredeterminada] BETWEEN 0 AND 60");
+                        });
                 });
 
             modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.Asistencia", b =>
@@ -185,6 +199,50 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Asistencias_NumeroReconexiones", "[NumeroReconexiones] >= 0");
 
                             t.HasCheckConstraint("CK_Asistencias_PorcentajeConexion", "[PorcentajeConexion] BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.AuditoriaSesion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SesionClaseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id")
+                        .HasName("PK_AuditoriaSesiones");
+
+                    b.HasIndex("FechaUtc")
+                        .HasDatabaseName("IX_AuditoriaSesiones_FechaUtc");
+
+                    b.HasIndex("SesionClaseId", "FechaUtc")
+                        .HasDatabaseName("IX_AuditoriaSesiones_SesionClaseId_FechaUtc");
+
+                    b.HasIndex("UsuarioId", "FechaUtc")
+                        .HasDatabaseName("IX_AuditoriaSesiones_UsuarioId_FechaUtc");
+
+                    b.ToTable("AuditoriaSesiones", "academico", t =>
+                        {
+                            t.HasCheckConstraint("CK_AuditoriaSesiones_Accion", "[Accion] COLLATE Latin1_General_100_BIN2 IN (N'Creada', N'Modificada', N'Iniciada', N'Finalizada', N'Cancelada') AND DATALENGTH([Accion]) = DATALENGTH(RTRIM([Accion]))");
                         });
                 });
 
@@ -373,10 +431,17 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("InicioRealUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("ParametrosPersonalizados")
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal>("PorcentajeMinimo")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)")
                         .HasDefaultValue(75m);
+
+                    b.Property<Guid?>("SerieId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
@@ -390,12 +455,19 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("PK_SesionesClase");
 
+                    b.HasIndex("SerieId")
+                        .HasDatabaseName("IX_SesionesClase_SerieId");
+
                     b.HasIndex("AsignaturaId", "InicioProgramadoUtc")
                         .HasDatabaseName("IX_SesionesClase_AsignaturaId_InicioProgramadoUtc");
 
+                    b.HasIndex(new[] { "AsignaturaId", "InicioProgramadoUtc" }, "UX_SesionesClase_Asignatura_Inicio")
+                        .IsUnique()
+                        .HasFilter("[Estado] <> N'Cancelada'");
+
                     b.ToTable("SesionesClase", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_SesionesClase_Estado", "[Estado] COLLATE Latin1_General_100_BIN2 IN (N'Programada', N'EnCurso', N'Finalizada', N'Procesada') AND DATALENGTH([Estado]) = DATALENGTH(RTRIM([Estado]))");
+                            t.HasCheckConstraint("CK_SesionesClase_Estado", "[Estado] COLLATE Latin1_General_100_BIN2 IN (N'Programada', N'EnCurso', N'Finalizada', N'Procesada', N'Cancelada') AND DATALENGTH([Estado]) = DATALENGTH(RTRIM([Estado]))");
 
                             t.HasCheckConstraint("CK_SesionesClase_FinProgramado", "[FinProgramadoUtc] > [InicioProgramadoUtc]");
 
@@ -755,6 +827,27 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                     b.Navigation("Estudiante");
 
                     b.Navigation("SesionClase");
+                });
+
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.AuditoriaSesion", b =>
+                {
+                    b.HasOne("AulaCheck.Domain.Entities.Academico.SesionClase", "SesionClase")
+                        .WithMany()
+                        .HasForeignKey("SesionClaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_AuditoriaSesiones_SesionesClase_SesionClaseId");
+
+                    b.HasOne("AulaCheck.Domain.Entities.Seguridad.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_AuditoriaSesiones_Usuarios_UsuarioId");
+
+                    b.Navigation("SesionClase");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.Docente", b =>

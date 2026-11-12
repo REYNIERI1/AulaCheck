@@ -45,6 +45,7 @@ public class DomainEnumsTests
             ["EnCurso"] = 2,
             ["Finalizada"] = 3,
             ["Procesada"] = 4,
+            ["Cancelada"] = 5, // Fase 6
         };
 
         Assert.Equal(esperado, AsDictionary<EstadoSesion>());

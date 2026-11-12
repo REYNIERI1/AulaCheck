@@ -20,11 +20,11 @@ internal static class ResultadosHttp
         switch (resultado.Tipo)
         {
             case TipoResultado.NoEncontrado:
-                return controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status404NotFound);
+                return ConExtensiones(controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status404NotFound), resultado);
             case TipoResultado.Conflicto:
-                return controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status409Conflict);
+                return ConExtensiones(controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status409Conflict), resultado);
             case TipoResultado.NoProcesable:
-                return controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status422UnprocessableEntity);
+                return ConExtensiones(controller.Problem(detail: resultado.Detalle, statusCode: StatusCodes.Status422UnprocessableEntity), resultado);
             case TipoResultado.Validacion:
                 foreach (var (propiedad, mensajes) in resultado.Errores)
                 {
@@ -38,6 +38,29 @@ internal static class ResultadosHttp
             default:
                 throw new InvalidOperationException($"El resultado '{resultado.Tipo}' no es un error.");
         }
+    }
+
+    /// <summary>
+    /// Agrega al ProblemDetails la extensión <c>codigo</c> (si el resultado la trae, p. ej. <c>CONFLICTO_HORARIO</c>) y
+    /// las demás extensiones del resultado (p. ej. <c>estadoActual</c>). Los resultados de las fases anteriores no
+    /// traen código y su respuesta no cambia.
+    /// </summary>
+    private static ObjectResult ConExtensiones<T>(ObjectResult respuesta, Resultado<T> resultado)
+    {
+        if (respuesta.Value is ProblemDetails problema)
+        {
+            if (resultado.Codigo is { } codigo)
+            {
+                problema.Extensions["codigo"] = codigo;
+            }
+
+            foreach (var (clave, valor) in resultado.Extensiones)
+            {
+                problema.Extensions[clave] = valor;
+            }
+        }
+
+        return respuesta;
     }
 
     /// <summary>

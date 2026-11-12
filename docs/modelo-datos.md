@@ -94,6 +94,8 @@ erDiagram
 - `Periodo` nvarchar(20)
 - `DocenteId` FK→Docentes, con índice
 - `Activa` bit, default 1
+- `ToleranciaMinutosPredeterminada` int, default 10, CHECK 0–60 (Fase 6)
+- `PorcentajeMinimoPredeterminado` decimal(5,2), default 75, CHECK 0–100 (Fase 6)
 - **UNIQUE** (`Codigo`, `Seccion`, `Periodo`)
 
 **Matriculas**
@@ -110,12 +112,24 @@ erDiagram
 - `Titulo` nvarchar(150)
 - `InicioProgramadoUtc`, `FinProgramadoUtc` datetime2
 - `InicioRealUtc`, `FinRealUtc` datetime2 NULL
-- `Estado` nvarchar(20), CHECK (`Programada`, `EnCurso`, `Finalizada`, `Procesada`)
-- `ToleranciaMinutos` int, default 10, CHECK 0–60
+- `Estado` nvarchar(20), CHECK (`Programada`, `EnCurso`, `Finalizada`, `Procesada`, `Cancelada`). `Cancelada` se agregó en la Fase 6.
+- `ToleranciaMinutos` int, default 10, CHECK 0–60 (copia del valor predeterminado de la asignatura o un valor propio)
 - `PorcentajeMinimo` decimal(5,2), default 75, CHECK 0–100
+- `ParametrosPersonalizados` bit, default 0 (Fase 6)
+- `SerieId` uniqueidentifier NULL, con índice (Fase 6; agrupa las sesiones de una recurrencia)
 - CHECK `FinProgramadoUtc > InicioProgramadoUtc`
 - CHECK `FinRealUtc IS NULL OR InicioRealUtc IS NULL OR FinRealUtc >= InicioRealUtc`
 - Índice (`AsignaturaId`, `InicioProgramadoUtc`)
+- **UNIQUE filtrado** (`AsignaturaId`, `InicioProgramadoUtc`) `WHERE Estado <> 'Cancelada'` (Fase 6)
+
+**AuditoriaSesiones** (Fase 6)
+- `Id` bigint PK
+- `SesionClaseId` FK (NO ACTION)
+- `Accion` nvarchar(20), CHECK (`Creada`, `Modificada`, `Iniciada`, `Finalizada`, `Cancelada`)
+- `UsuarioId` FK→Usuarios (NO ACTION)
+- `FechaUtc` datetime2
+- `Detalle` nvarchar(4000) NULL (JSON sin datos personales; el dominio rechaza valores más largos)
+- Índices (`SesionClaseId`, `FechaUtc`), (`UsuarioId`, `FechaUtc`) y (`FechaUtc`)
 
 **Participaciones** (un intervalo de conexión; puede haber varios por estudiante y sesión)
 - `Id` bigint PK

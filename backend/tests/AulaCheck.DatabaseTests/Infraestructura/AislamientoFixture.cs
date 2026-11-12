@@ -1,7 +1,7 @@
 namespace AulaCheck.DatabaseTests.Infraestructura;
 
 /// <summary>
-/// Fixture de la colección: toma los conteos de las 14 tablas ANTES de la primera prueba y los vuelve a leer
+/// Fixture de la colección: toma los conteos de las 15 tablas ANTES de la primera prueba y los vuelve a leer
 /// DESPUÉS de la última. Si difieren, la limpieza de la colección falla (y con ella la ejecución).
 /// </summary>
 public sealed class AislamientoFixture : IDisposable

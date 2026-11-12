@@ -451,85 +451,15 @@ internal sealed class AplicadorSincronizacionCanvas(AulaCheckDbContext db) : IAp
 /// <summary>
 /// Implementación de <see cref="IEjecucionExclusiva"/> con SQL Server: transacción manual dentro de la estrategia de
 /// ejecución (necesario con <c>EnableRetryOnFailure</c>) y <c>sp_getapplock</c> exclusivo, sin espera, ligado a la
-/// transacción (se libera al confirmar o revertir).
+/// transacción (se libera al confirmar o revertir). Comparte la implementación con las sesiones de la Fase 6
+/// (<see cref="BloqueoAplicacionSqlServer"/>), que sí esperan.
 /// </summary>
 internal sealed class EjecucionExclusivaSqlServer(AulaCheckDbContext db) : IEjecucionExclusiva
 {
     /// <inheritdoc />
-    public async Task<EjecucionExclusiva<T>> EjecutarAsync<T>(
+    public Task<EjecucionExclusiva<T>> EjecutarAsync<T>(
         string recurso,
         Func<CancellationToken, Task<TrabajoExclusivo<T>>> trabajo,
         CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(recurso);
-        ArgumentNullException.ThrowIfNull(trabajo);
-
-        var estrategia = db.Database.CreateExecutionStrategy();
-        try
-        {
-            return await estrategia.ExecuteAsync(
-                async ct =>
-                {
-                    // Cada intento empieza sin entidades rastreadas de un intento anterior.
-                    db.ChangeTracker.Clear();
-                    await using var transaccion = await db.Database.BeginTransactionAsync(ct);
-                    if (!await PedirBloqueoAsync(recurso, ct))
-                    {
-                        await transaccion.RollbackAsync(ct);
-                        return new EjecucionExclusiva<T>(false, default);
-                    }
-
-                    var resultado = await trabajo(ct);
-                    if (resultado.Confirmar)
-                    {
-                        await transaccion.CommitAsync(ct);
-                    }
-                    else
-                    {
-                        await transaccion.RollbackAsync(ct);
-                        db.ChangeTracker.Clear();
-                    }
-
-                    return new EjecucionExclusiva<T>(true, resultado.Valor);
-                },
-                cancellationToken);
-        }
-        catch
-        {
-            // La transacción ya se revirtió al desecharse; se descartan las entidades pendientes.
-            db.ChangeTracker.Clear();
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// <c>sp_getapplock</c> con todos sus argumentos como parámetros. Devuelve <c>true</c> si se concedió (0 o 1) y
-    /// <c>false</c> si otro proceso lo tiene (-1, tiempo agotado con espera 0; -2 cancelado; -3 interbloqueo).
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Si SQL Server devuelve un error de parámetros (-999).</exception>
-    private async Task<bool> PedirBloqueoAsync(string recurso, CancellationToken cancellationToken)
-    {
-        var pResultado = new SqlParameter("@Resultado", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var parametros = new object[]
-        {
-            pResultado,
-            new SqlParameter("@Recurso", SqlDbType.NVarChar, 255) { Value = recurso },
-            new SqlParameter("@Modo", SqlDbType.VarChar, 32) { Value = "Exclusive" },
-            new SqlParameter("@Dueno", SqlDbType.VarChar, 32) { Value = "Transaction" },
-            new SqlParameter("@Espera", SqlDbType.Int) { Value = 0 },
-        };
-
-        await db.Database.ExecuteSqlRawAsync(
-            "EXEC @Resultado = sp_getapplock @Resource = @Recurso, @LockMode = @Modo, @LockOwner = @Dueno, @LockTimeout = @Espera;",
-            parametros,
-            cancellationToken);
-
-        var codigo = pResultado.Value is int valor ? valor : -999;
-        if (codigo == -999)
-        {
-            throw new InvalidOperationException("No se pudo solicitar el bloqueo de la sincronización.");
-        }
-
-        return codigo >= 0;
-    }
+        => BloqueoAplicacionSqlServer.EjecutarAsync(db, recurso, esperaMilisegundos: 0, trabajo, cancellationToken);
 }

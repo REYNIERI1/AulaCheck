@@ -42,7 +42,11 @@ public interface IUnidadDeTrabajo
 /// <summary>Docente dentro de una asignatura.</summary>
 public sealed record DocenteResumen(int Id, string NombreCompleto, string CodigoEmpleado);
 
-/// <summary>Asignatura con su docente y el número de matrículas activas.</summary>
+/// <summary>
+/// Asignatura con su docente, el número de matrículas activas y (Fase 6) sus parámetros de asistencia
+/// predeterminados. Estos dos últimos tienen valor por defecto para no romper a quien construye el record con los
+/// campos de la Fase 4 (cambio aditivo).
+/// </summary>
 public sealed record AsignaturaDetalle(
     int Id,
     string Codigo,
@@ -51,7 +55,9 @@ public sealed record AsignaturaDetalle(
     string Periodo,
     bool Activa,
     DocenteResumen Docente,
-    int EstudiantesMatriculados);
+    int EstudiantesMatriculados,
+    int ToleranciaMinutosPredeterminada = SesionClase.ToleranciaPorDefecto,
+    decimal PorcentajeMinimoPredeterminado = SesionClase.PorcentajeMinimoPorDefecto);
 
 /// <summary>Docente con los datos públicos de su usuario (nunca el hash de la contraseña ni el sello).</summary>
 public sealed record DocenteDetalle(

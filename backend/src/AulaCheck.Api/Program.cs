@@ -3,6 +3,7 @@ using AulaCheck.Api.Security;
 using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
 using AulaCheck.Application.Integraciones;
+using AulaCheck.Application.Sesiones;
 using AulaCheck.Infrastructure;
 using AulaCheck.Integrations;
 using Microsoft.Extensions.Configuration.Json;
@@ -23,6 +24,11 @@ builder.Services.AddIntegrations(builder.Configuration);
 // Sincronización con Canvas (simulado): umbral de protección contra retiros masivos, validado al arrancar.
 builder.Services.AddOptions<SincronizacionCanvasOptions>()
     .Bind(builder.Configuration.GetSection(SincronizacionCanvasOptions.SectionName))
+    .ValidateOnStart();
+
+// Sesiones de clase (Fase 6): zona horaria académica y anticipación de inicio, validadas al arrancar.
+builder.Services.AddOptions<SesionesOptions>()
+    .Bind(builder.Configuration.GetSection(SesionesOptions.SectionName))
     .ValidateOnStart();
 
 // Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.

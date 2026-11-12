@@ -103,7 +103,9 @@ internal sealed class AsignaturasRepository(AulaCheckDbContext db) : IAsignatura
         a.Periodo,
         a.Activa,
         new DocenteResumen(a.Docente.Id, a.Docente.Usuario.NombreCompleto, a.Docente.CodigoEmpleado),
-        a.Matriculas.Count(m => m.Estado == EstadoMatricula.Activa));
+        a.Matriculas.Count(m => m.Estado == EstadoMatricula.Activa),
+        a.ToleranciaMinutosPredeterminada,
+        a.PorcentajeMinimoPredeterminado);
 
     /// <inheritdoc />
     public Task<Pagina<AsignaturaDetalle>> ListarAsync(FiltroAsignaturas filtro, CancellationToken cancellationToken = default)

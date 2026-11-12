@@ -398,6 +398,196 @@ public sealed record InscripcionExterna(string IdExterno, string IdCursoExterno,
 - La ruta de los datos es configurable (`Integrations:Canvas:RutaDatos`), relativa a la raíz del contenido.
 - **Sin cambios de esquema:** se usan `integracion.VinculosExternos` (TipoEntidad `Asignatura`/`Estudiante`/`Matricula`) e `integracion.Sincronizaciones`, que ya existen.
 
+## Fase 6 – Sesiones de clase, reglas, recurrencia y auditoría
+
+> Las sesiones son **académicas** (esquema `academico`). No conocen Zoom: la reunión simulada y sus eventos llegan en la Fase 7 (`integracion.ReunionesVirtuales`). El cálculo de asistencia es de la Fase 8. Esta fase **no** lo implementa; solo deja persistidos `ToleranciaMinutos` y `PorcentajeMinimo`, que lo alimentarán.
+
+### Reglas generales
+- **Autenticación y seguridad:** las mismas de las fases 3 y 4 (JWT, usuario activo, sello, revocación y RBAC).
+- **Fechas:**
+  - La API recibe y devuelve instantes **UTC** en ISO 8601. La entrada debe incluir `Z` o un desfase; sin zona → 400. Se convierten y se guardan en UTC.
+  - Las fechas reales (`InicioRealUtc`, `FinRealUtc`) y las de auditoría las fija **el servidor** (`TimeProvider`). El cliente nunca las envía.
+- **Zona horaria académica:** la recurrencia se expresa en hora local. La zona se configura en `Sesiones:ZonaHoraria` (por defecto `America/Tegucigalpa`). El cliente no la puede cambiar.
+- **Errores** (mismo estilo que la Fase 4):
+  - 400: validación.
+  - 404: no existe, o el usuario **no tiene acceso** (asignatura ajena o sin matrícula activa). Así no se revela que existe.
+  - 409: conflicto de estado, de horario, de duplicado o de concurrencia. ProblemDetails con un `detail` en español y la extensión `codigo`, más `estadoActual` cuando aplica.
+  - 422: regla de negocio, por ejemplo una asignatura inactiva o una ventana de inicio no permitida.
+- **Listados paginados:** igual que en la Fase 4 (`?pagina`, `?tamano`, respuesta `{items,total,pagina,tamano}`).
+
+### Estados y transiciones
+```
+Programada ──iniciar──▶ EnCurso ──finalizar──▶ Finalizada ──(Fase 8)──▶ Procesada
+     │
+     └──cancelar──▶ Cancelada
+```
+- **Permitidas:** solo `Programada → EnCurso` (iniciar), `EnCurso → Finalizada` (finalizar) y `Programada → Cancelada` (cancelar). `Procesada` la usará el motor de la Fase 8; esta fase no la expone.
+- **Cualquier otra transición → 409** `TRANSICION_NO_PERMITIDA`, con `estadoActual`, sin cambios en la base. Esto incluye:
+  - iniciar dos veces;
+  - finalizar una sesión que no está en curso;
+  - cancelar una sesión en curso, finalizada o cancelada.
+- **Solicitudes repetidas:** las transiciones **no** son idempotentes a propósito. La primera responde 200; las repeticiones, 409 `TRANSICION_NO_PERMITIDA`. Ante solicitudes simultáneas, exactamente una tiene éxito y las demás reciben 409.
+- **Edición:** solo en `Programada`. En cualquier otro estado → 409 `SESION_NO_EDITABLE`.
+- **Inicio:**
+  - Solo es manual. No hay procesos automáticos ni servicios programados que cambien estados.
+  - Ventana permitida: desde `InicioProgramadoUtc − Sesiones:MinutosAnticipacionInicio` (60 por defecto) hasta `FinProgramadoUtc`. Fuera de ella → 422 `FUERA_DE_VENTANA`. Una sesión cuya hora ya pasó sin iniciarse se cancela.
+  - La asignatura debe estar activa; si no → 422 `ASIGNATURA_INACTIVA`.
+  - El docente de la asignatura no puede tener otra sesión `EnCurso`; si la tiene → 409 `DOCENTE_CON_SESION_EN_CURSO`.
+- **Finalización:** es manual. `FinRealUtc` es la hora del servidor y es ≥ `InicioRealUtc`. Se permite finalizar antes de la hora programada.
+- **Cancelación:** solo desde `Programada`. Acepta un `motivo` opcional (≤ 500), que se guarda en la auditoría. Se permite con la asignatura inactiva.
+
+### Validación de horarios
+- `FinProgramadoUtc > InicioProgramadoUtc`. Duración entre **15 y 480 minutos**.
+- `InicioProgramadoUtc` debe ser **futuro** respecto de la hora del servidor, al crear y al editar → 422 `INICIO_EN_PASADO`.
+- **Conflictos de horario (409 `CONFLICTO_HORARIO`):**
+  - Se busca solapamiento (intervalos semiabiertos `[inicio, fin)`) con las sesiones **no canceladas** de **todas** las asignaturas del mismo docente (el docente actual de cada asignatura).
+  - Se aplica al crear, al editar (excluyendo la propia sesión) y en cada sesión de una recurrencia.
+  - El `detail` incluye los Id y los horarios en conflicto (sin datos personales).
+- **Sin duplicados:** índice único filtrado (`AsignaturaId`, `InicioProgramadoUtc`) `WHERE Estado <> 'Cancelada'`. Respalda en la base la regla anterior.
+- **Serialización:** todas las escrituras sobre sesiones de un docente se serializan con `sp_getapplock` `AulaCheck:Sesiones:Docente:{docenteId}` (Exclusive, Transaction), con espera máxima de 10 s. Esto incluye crear, recurrencia, editar, iniciar, finalizar y cancelar. Así, la comprobación de conflictos y la de "una sola sesión en curso" son seguras ante concurrencia. Si se agota la espera → 409 `OPERACION_CONCURRENTE` (reintentable).
+- **Transiciones atómicas:** `UPDATE … WHERE Id = @id AND Estado = @esperado`. Si afecta 0 filas, se relee la sesión: 404 si no existe; si no, 409 con el `estadoActual`.
+
+### Parámetros de asistencia
+- Predeterminados por asignatura: `ToleranciaMinutosPredeterminada` (0–60, por defecto 10) y `PorcentajeMinimoPredeterminado` (0–100, 2 decimales, por defecto 75). Las asignaturas existentes, incluidas las importadas por CanvasSimulator, reciben esos valores.
+- **Por sesión:**
+  - Al crear (también en la recurrencia), cada parámetro que se omite toma el valor predeterminado **vigente** de la asignatura y se **copia** a la sesión.
+  - `parametrosPersonalizados = true` si se envió al menos uno.
+  - Al editar, enviar `null` en ambos vuelve a copiar los valores predeterminados vigentes (`parametrosPersonalizados = false`).
+- **Cambiar los predeterminados** de una asignatura **no** modifica ninguna sesión existente. Esto protege el historial; solo afecta a las sesiones que se creen después.
+- La Fase 8 leerá `ToleranciaMinutos` y `PorcentajeMinimo` **de la sesión**.
+
+### Programación recurrente
+- `POST /api/asignaturas/{id}/sesiones/recurrentes`, con este cuerpo:
+  ```json
+  { "titulo": "Programación Móvil I", "fechaInicio": "2026-11-16", "fechaFin": "2027-02-26",
+    "diasSemana": ["Lunes","Miercoles"], "horaInicio": "19:00", "duracionMinutos": 100,
+    "toleranciaMinutos": null, "porcentajeMinimo": null }
+  ```
+- **Validaciones:**
+  - `fechaInicio ≤ fechaFin`, con un rango de **hasta 183 días**.
+  - `diasSemana` sin repetidos, valores `Lunes`…`Domingo` (sin tilde; se distinguen mayúsculas).
+  - `horaInicio` en formato `HH:mm`; `duracionMinutos` de 15 a 480.
+  - Se generan **como máximo 100** sesiones. Si se generan 0 (ningún día cae en el rango) → 400. Si se superan 100 → 422 `LIMITE_RECURRENCIA`.
+- **Generación:**
+  - Una sesión por cada fecha del rango cuyo día esté en `diasSemana`, a `horaInicio` hora local de la zona académica, convertida a UTC.
+  - Una hora local inexistente o ambigua por cambio de horario → 422 `HORA_LOCAL_INVALIDA` (Honduras no tiene horario de verano, pero la regla queda definida).
+  - Todas deben ser futuras; si no → 422 `INICIO_EN_PASADO`.
+- **Todo o nada:** si **cualquier** sesión generada choca con otra existente → 409 `CONFLICTO_HORARIO`, con la lista de conflictos (máximo 20 en el `detail`), y **no** se crea ninguna. Una solicitud repetida choca consigo misma: 409 y ningún duplicado.
+- **Resultado:**
+  - Cada sesión queda **independiente**, con su propio Id y estado, y un `serieId` (GUID) común que solo sirve para agruparlas y consultarlas.
+  - No existe edición "de la serie": cada sesión se edita o cancela por separado.
+  - Nunca se modifican sesiones existentes ni históricas.
+- **Respuesta:** **201**, `Location: /api/sesiones?serieId={serieId}`, cuerpo `{ serieId, total, sesiones: [SesionDto] }`.
+- **Auditoría:** una entrada `Creada` por sesión, con el `serieId` en el detalle. Todo va en una sola transacción.
+
+### Auditoría
+- Tabla `academico.AuditoriaSesiones`. Columnas:
+  - `Id` bigint;
+  - `SesionClaseId` FK (NO ACTION);
+  - `Accion` (`Creada`, `Modificada`, `Iniciada`, `Finalizada`, `Cancelada`);
+  - `UsuarioId` FK→Usuarios;
+  - `FechaUtc`;
+  - `Detalle` nvarchar(4000) JSON.
+- **Detalle:**
+  - `Creada`: los valores iniciales y `serieId` si aplica.
+  - `Modificada`: solo los campos cambiados, `{campo:{antes,despues}}`.
+  - `Cancelada`: `motivo`.
+  - `Iniciada` y `Finalizada`: la hora real.
+  - **Nunca** incluye tokens, contraseñas, hashes, correos, números de cuenta ni la cabecera `Authorization`.
+- La operación y su entrada de auditoría se guardan en la **misma transacción**: o se confirman ambas o ninguna.
+- Un `PUT` sin cambios efectivos responde 200 y **no** registra auditoría.
+- No hay `DELETE` de sesiones (se cancelan), así que la auditoría nunca queda huérfana.
+
+### DTO
+- `SesionDto = { id, asignatura: { id, codigo, nombre, seccion, periodo }, titulo, inicioProgramadoUtc, finProgramadoUtc, inicioRealUtc|null, finRealUtc|null, estado, toleranciaMinutos, porcentajeMinimo, parametrosPersonalizados, serieId|null }`
+- `AuditoriaSesionDto = { id, sesionId, accion, usuario: { id, nombreCompleto, rol }, fechaUtc, detalle (objeto JSON) }`
+- `ParametrosAsistenciaDto = { toleranciaMinutosPredeterminada, porcentajeMinimoPredeterminado }`. `AsignaturaDto` agrega estos dos campos (cambio aditivo).
+
+### Endpoints
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/sesiones` | Administrador (todas) · Docente (las de sus asignaturas) · Estudiante (las de asignaturas con matrícula **Activa**) | 200 paginado. Filtros `?asignaturaId=`, `?estado=`, `?desde=`, `?hasta=` (instantes UTC sobre `InicioProgramadoUtc`, `desde ≤ inicio < hasta`), `?serieId=`. Orden: `InicioProgramadoUtc`, `Id` |
+| `GET /api/sesiones/{id}` | Igual que el anterior | 200 · 404 (no existe o sin acceso) |
+| `POST /api/asignaturas/{id}/sesiones` | Administrador · Docente (dueño) | 201 + Location `/api/sesiones/{id}` · 400 · 404 · 409 (`CONFLICTO_HORARIO`, `OPERACION_CONCURRENTE`) · 422 (`ASIGNATURA_INACTIVA`, `INICIO_EN_PASADO`) |
+| `POST /api/asignaturas/{id}/sesiones/recurrentes` | Administrador · Docente (dueño) | 201 · 400 · 404 · 409 · 422 (`LIMITE_RECURRENCIA`, `HORA_LOCAL_INVALIDA`, `ASIGNATURA_INACTIVA`, `INICIO_EN_PASADO`) |
+| `PUT /api/sesiones/{id}` | Administrador · Docente (dueño) | 200 · 400 · 404 · 409 (`SESION_NO_EDITABLE`, `CONFLICTO_HORARIO`, `OPERACION_CONCURRENTE`) · 422 |
+| `POST /api/sesiones/{id}/iniciar` | Administrador · Docente (dueño) | 200 `SesionDto` · 404 · 409 (`TRANSICION_NO_PERMITIDA`, `DOCENTE_CON_SESION_EN_CURSO`, `OPERACION_CONCURRENTE`) · 422 (`FUERA_DE_VENTANA`, `ASIGNATURA_INACTIVA`) |
+| `POST /api/sesiones/{id}/finalizar` | Administrador · Docente (dueño) | 200 · 404 · 409 |
+| `POST /api/sesiones/{id}/cancelar` | Administrador · Docente (dueño) | 200 · 400 · 404 · 409 |
+| `GET /api/sesiones/{id}/auditoria` | Administrador · Docente (dueño) | 200 `[AuditoriaSesionDto]`, de la más antigua a la más reciente · 404 |
+| `GET /api/auditoria/sesiones` | Administrador | 200 paginado `AuditoriaSesionDto`, de la más reciente a la más antigua. Filtros `?asignaturaId=`, `?sesionId=`, `?usuarioId=`, `?accion=`, `?desde=`, `?hasta=` |
+| `GET /api/asignaturas/{id}/parametros-asistencia` | Administrador · Docente (dueño) | 200 · 404 |
+| `PUT /api/asignaturas/{id}/parametros-asistencia` | Administrador | 200 · 400 · 404 |
+
+**Cuerpos:**
+- `POST` de sesión: `{ titulo (≤150), inicioProgramadoUtc, finProgramadoUtc, toleranciaMinutos?: 0–60, porcentajeMinimo?: 0–100 }`.
+- `PUT` de sesión: el mismo cuerpo. No se puede cambiar la asignatura; `toleranciaMinutos` y `porcentajeMinimo` admiten `null`.
+- `cancelar`: `{ motivo?: (≤500) }`. Se acepta un cuerpo vacío o sin `Content-Type`.
+- `iniciar` y `finalizar`: sin cuerpo.
+- `PUT parametros-asistencia`: `{ toleranciaMinutosPredeterminada: 0–60, porcentajeMinimoPredeterminado: 0–100 }` (ambos obligatorios).
+
+**Orden de comprobación:**
+1. 401 o 403 por rol.
+2. 400 por validación.
+3. 404 por existencia o acceso.
+4. 422 por reglas de negocio.
+5. 409 por estado, conflicto o concurrencia.
+
+**Accesos:**
+- Un Docente sobre una sesión o asignatura **ajena** → 404.
+- Un Estudiante en cualquier escritura → **403** (por rol).
+- Un Estudiante en `GET /api/sesiones/{id}` de una asignatura sin matrícula activa → 404.
+- Un Estudiante en la auditoría o en los parámetros → 403.
+
+### Precisiones de la Fase 6 (revisadas después de la implementación)
+- **Orden en `PUT`, `iniciar`, `finalizar` y `cancelar`:** el conflicto de **estado** (409 `SESION_NO_EDITABLE` o `TRANSICION_NO_PERMITIDA`) se comprueba **antes** que las reglas 422. Por ejemplo, iniciar una sesión cancelada siempre responde 409, aunque además esté fuera de la ventana.
+- **Orden de los 422 en `iniciar`:** `ASIGNATURA_INACTIVA` antes que `FUERA_DE_VENTANA`.
+- **Edición de una sesión vencida:** una sesión `Programada` cuyo inicio ya pasó no se puede editar (422 `INICIO_EN_PASADO`), ni siquiera el título. Solo se puede cancelar.
+- **`PUT` sin parámetros:** omitir `toleranciaMinutos` y `porcentajeMinimo` (o enviarlos en `null`) vuelve a copiar los predeterminados vigentes. Un cliente que quiera conservarlos debe reenviar los valores actuales.
+- **Rangos inclusivos:**
+  - recurrencia: `fechaFin − fechaInicio + 1 ≤ 183` días;
+  - ventana de inicio: `inicioProgramado − anticipación ≤ ahora ≤ finProgramado`.
+- **`PUT` con la asignatura inactiva:** está permitido. El conflicto de horario solo se evalúa si cambia el horario.
+- **`finalizar`:** `FinRealUtc = max(ahora, InicioRealUtc)`.
+- **Filtros `desde > hasta`:** página vacía, no 400.
+- **Formatos de la recurrencia:** `fechaInicio` y `fechaFin` en `yyyy-MM-dd`; `horaInicio` en `HH:mm` (00–23 y 00–59).
+- **Fechas sin zona** (en el cuerpo o en la consulta) → 400.
+- **`cancelar`:** se acepta sin cuerpo, con o sin `Content-Type`. Un cuerpo no vacío sin `Content-Type: application/json` → 415, igual que en la Fase 4.
+- **Pérdida del acuse del COMMIT:** si el reintento automático de EF repite una operación ya confirmada, la respuesta es 409, nunca un duplicado.
+- **Cambio de docente durante la espera del bloqueo:** 409 `OPERACION_CONCURRENTE`.
+
+### Matriz de permisos (Fase 6)
+| Recurso | Anónimo | Estudiante | Docente | Administrador |
+|---|---|---|---|---|
+| `GET /api/sesiones`, `GET /api/sesiones/{id}` | 401 | ✅ (matrícula activa; sin ella → 404) | ✅ (las suyas; ajena → 404) | ✅ |
+| Crear, recurrencia, editar, iniciar, finalizar y cancelar | 401 | 403 | ✅ (las suyas; ajena → 404) | ✅ |
+| `GET /api/sesiones/{id}/auditoria` | 401 | 403 | ✅ (las suyas; ajena → 404) | ✅ |
+| `GET /api/auditoria/sesiones` | 401 | 403 | 403 | ✅ |
+| `GET .../parametros-asistencia` | 401 | 403 | ✅ (las suyas; ajena → 404) | ✅ |
+| `PUT .../parametros-asistencia` | 401 | 403 | 403 | ✅ |
+
+### Cambios de datos (migración `Fase6SesionesYAuditoria`, aditiva)
+- `academico.Asignaturas`:
+  - `+ ToleranciaMinutosPredeterminada int NOT NULL DEFAULT 10`, con CHECK 0–60;
+  - `+ PorcentajeMinimoPredeterminado decimal(5,2) NOT NULL DEFAULT 75`, con CHECK 0–100.
+- `academico.SesionesClase`:
+  - el CHECK de `Estado` agrega `Cancelada` (solo amplía el dominio de valores);
+  - `+ ParametrosPersonalizados bit NOT NULL DEFAULT 0`;
+  - `+ SerieId uniqueidentifier NULL`, con índice;
+  - `+` índice único filtrado `UX_SesionesClase_Asignatura_Inicio` (`AsignaturaId`, `InicioProgramadoUtc`) `WHERE Estado <> 'Cancelada'`.
+- `+ academico.AuditoriaSesiones`, con índices (`SesionClaseId`, `FechaUtc`) y (`FechaUtc`).
+- **Sin** borrados ni cambios de datos existentes. Las 2 sesiones demo conservan sus valores.
+- `Sesiones:ZonaHoraria` y `Sesiones:MinutosAnticipacionInicio` van en `appsettings.json` y se validan al arrancar.
+
+### Fuera de alcance (Fase 6)
+- Reuniones de Zoom simuladas e ingesta (Fase 7).
+- Cálculo de asistencia y el estado `Procesada` (Fase 8).
+- Reportes (Fase 9).
+- Edición o cancelación en bloque de una serie.
+- Feriados.
+- Reasignar las sesiones cuando cambia el docente de una asignatura. Las comprobaciones usan el docente **actual** de la asignatura; es una limitación conocida.
+- La mitigación de enumeración (ADR 0003).
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.

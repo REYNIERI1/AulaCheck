@@ -52,6 +52,11 @@ public static class DependencyInjection
         services.AddScoped<IAplicadorSincronizacionCanvas, AplicadorSincronizacionCanvas>();
         services.AddScoped<IEjecucionExclusiva, EjecucionExclusivaSqlServer>();
 
+        // Sesiones de clase (Fase 6): repositorios y transacción serializada por docente (sp_getapplock con espera).
+        services.AddScoped<ISesionesClaseRepository, SesionesClaseRepository>();
+        services.AddScoped<IAuditoriaSesionesRepository, AuditoriaSesionesRepository>();
+        services.AddScoped<IEjecucionSerializada, EjecucionSerializadaSqlServer>();
+
         return services;
     }
 }

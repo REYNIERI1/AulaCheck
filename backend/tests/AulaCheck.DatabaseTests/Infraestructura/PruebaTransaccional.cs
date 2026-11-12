@@ -10,7 +10,7 @@ namespace AulaCheck.DatabaseTests.Infraestructura;
 /// <summary>
 /// Base de las pruebas contra AulaCheckDB. Cada prueba recibe un DbContext nuevo con una transacción abierta
 /// que NUNCA se confirma: en <see cref="Dispose()"/> se hace rollback (también si la prueba lanzó una excepción).
-/// Después del rollback se comprueba que los conteos de las 14 tablas sean iguales a los iniciales.
+/// Después del rollback se comprueba que los conteos de las 15 tablas sean iguales a los iniciales.
 /// </summary>
 [Collection(BaseDePruebas.NombreColeccion)]
 public abstract class PruebaTransaccional : IDisposable

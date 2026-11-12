@@ -32,12 +32,22 @@ public sealed class Resultado<T>
 {
     private static readonly IReadOnlyDictionary<string, string[]> SinErrores = new Dictionary<string, string[]>();
 
-    private Resultado(TipoResultado tipo, T? valor, string? detalle, IReadOnlyDictionary<string, string[]>? errores)
+    private static readonly IReadOnlyDictionary<string, object?> SinExtensiones = new Dictionary<string, object?>();
+
+    private Resultado(
+        TipoResultado tipo,
+        T? valor,
+        string? detalle,
+        IReadOnlyDictionary<string, string[]>? errores,
+        string? codigo = null,
+        IReadOnlyDictionary<string, object?>? extensiones = null)
     {
         Tipo = tipo;
         Valor = valor;
         Detalle = detalle;
         Errores = errores ?? SinErrores;
+        Codigo = codigo;
+        Extensiones = extensiones ?? SinExtensiones;
     }
 
     /// <summary>Desenlace.</summary>
@@ -51,6 +61,18 @@ public sealed class Resultado<T>
 
     /// <summary>Errores de validación por propiedad (vacío si no es <see cref="TipoResultado.Validacion"/>).</summary>
     public IReadOnlyDictionary<string, string[]> Errores { get; }
+
+    /// <summary>
+    /// Código estable del error para los clientes (p. ej. <c>CONFLICTO_HORARIO</c>), o <c>null</c>. La API lo
+    /// publica como la extensión <c>codigo</c> del ProblemDetails.
+    /// </summary>
+    public string? Codigo { get; }
+
+    /// <summary>
+    /// Extensiones adicionales del ProblemDetails (p. ej. <c>estadoActual</c>); vacío si no hay. Nunca contienen
+    /// datos personales.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> Extensiones { get; }
 
     /// <summary>Indica si la operación fue correcta (<see cref="TipoResultado.Ok"/> o <see cref="TipoResultado.Creado"/>).</summary>
     public bool EsCorrecto => Tipo is TipoResultado.Ok or TipoResultado.Creado;
@@ -67,8 +89,16 @@ public sealed class Resultado<T>
     /// <summary>Conflicto (duplicado o dependencias).</summary>
     public static Resultado<T> Conflicto(string detalle) => new(TipoResultado.Conflicto, default, detalle, null);
 
+    /// <summary>Conflicto con un código estable y, opcionalmente, extensiones (p. ej. <c>estadoActual</c>).</summary>
+    public static Resultado<T> Conflicto(string detalle, string codigo, IReadOnlyDictionary<string, object?>? extensiones = null)
+        => new(TipoResultado.Conflicto, default, detalle, null, codigo, extensiones);
+
     /// <summary>Regla de negocio infringida.</summary>
     public static Resultado<T> NoProcesable(string detalle) => new(TipoResultado.NoProcesable, default, detalle, null);
+
+    /// <summary>Regla de negocio infringida, con un código estable.</summary>
+    public static Resultado<T> NoProcesable(string detalle, string codigo)
+        => new(TipoResultado.NoProcesable, default, detalle, null, codigo);
 
     /// <summary>Datos no válidos (errores por propiedad).</summary>
     public static Resultado<T> Validacion(IReadOnlyDictionary<string, string[]> errores)
@@ -88,7 +118,7 @@ public sealed class Resultado<T>
     public Resultado<TOtro> Como<TOtro>()
         => EsCorrecto
             ? throw new InvalidOperationException("Solo se pueden convertir los resultados no correctos.")
-            : new Resultado<TOtro>(Tipo, default, Detalle, Errores);
+            : new Resultado<TOtro>(Tipo, default, Detalle, Errores, Codigo, Extensiones);
 
     /// <summary>"codigo" → "Codigo": las claves de error son los nombres de las propiedades de la petición.</summary>
     private static string NombrePropiedad(string? parametro)

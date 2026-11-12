@@ -40,6 +40,18 @@ public class Asignatura : Entity
     /// <summary>Indica si la asignatura está activa.</summary>
     public bool Activa { get; private set; } = true;
 
+    /// <summary>
+    /// Tolerancia de llegada predeterminada, en minutos (0–60, por defecto 10). Se copia a cada sesión nueva que no
+    /// indique la suya; cambiarla no modifica las sesiones existentes.
+    /// </summary>
+    public int ToleranciaMinutosPredeterminada { get; private set; } = SesionClase.ToleranciaPorDefecto;
+
+    /// <summary>
+    /// Porcentaje mínimo de conexión predeterminado (0–100, a lo sumo 2 decimales, por defecto 75). Se copia a cada
+    /// sesión nueva que no indique el suyo; cambiarlo no modifica las sesiones existentes.
+    /// </summary>
+    public decimal PorcentajeMinimoPredeterminado { get; private set; } = SesionClase.PorcentajeMinimoPorDefecto;
+
     /// <summary>Docente que la imparte.</summary>
     public Docente Docente { get; private set; } = null!;
 
@@ -68,6 +80,24 @@ public class Asignatura : Entity
         Seccion = seccionValidada;
         Periodo = periodoValidado;
         DocenteId = docenteValidado;
+    }
+
+    /// <summary>
+    /// Cambia los parámetros de asistencia predeterminados. Solo afecta a las sesiones que se creen después.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// Si la tolerancia no está entre 0 y 60, o el porcentaje no está entre 0 y 100 o tiene más de 2 decimales.
+    /// </exception>
+    public void ConfigurarParametrosAsistencia(int toleranciaMinutosPredeterminada, decimal porcentajeMinimoPredeterminado)
+    {
+        var tolerancia = Guard.Rango(toleranciaMinutosPredeterminada, 0, 60, nameof(toleranciaMinutosPredeterminada));
+        var porcentaje = Guard.MaxDecimales(
+            Guard.Rango(porcentajeMinimoPredeterminado, 0m, 100m, nameof(porcentajeMinimoPredeterminado)),
+            2,
+            nameof(porcentajeMinimoPredeterminado));
+
+        ToleranciaMinutosPredeterminada = tolerancia;
+        PorcentajeMinimoPredeterminado = porcentaje;
     }
 
     /// <summary>Activa la asignatura.</summary>
