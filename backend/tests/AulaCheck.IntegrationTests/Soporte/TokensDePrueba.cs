@@ -20,7 +20,12 @@ public static class TokensDePrueba
     /// <summary>Clave en Base64, tal como se inyecta en <c>Jwt:SigningKey</c>.</summary>
     public static readonly string ClaveBase64 = Convert.ToBase64String(ClaveBytes);
 
-    /// <summary>Crea un JWT con los parámetros indicados (por defecto, válido para la API de pruebas).</summary>
+    /// <summary>
+    /// Crea un JWT con los parámetros indicados (por defecto, válido para la API de pruebas).
+    /// Fase 4: incluye el claim <c>sst</c>. Por defecto es el sello inicial determinista del usuario falso
+    /// (<see cref="DatosFalsos.SelloInicial"/>); <paramref name="sst"/> lo sustituye (texto libre, para probar valores
+    /// inválidos) y <paramref name="sinSst"/> lo omite (token anterior a la Fase 4). <paramref name="jti"/> fija el jti.
+    /// </summary>
     public static string Crear(
         string rol,
         int sub,
@@ -31,21 +36,35 @@ public static class TokensDePrueba
         string audience = Audience,
         byte[]? clave = null,
         string algoritmo = SecurityAlgorithms.HmacSha256,
-        bool sinExp = false)
+        bool sinExp = false,
+        string? sst = null,
+        bool sinSst = false,
+        string? jti = null,
+        bool sinJti = false)
     {
         var ahora = ahoraUtc ?? DateTime.UtcNow;
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = sub.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["email"] = $"qa{sub}@qa.aulacheck.test",
+            ["name"] = "[QA] Token de prueba",
+            ["role"] = rol,
+        };
+        if (!sinJti)
+        {
+            claims["jti"] = jti ?? Guid.NewGuid().ToString("N");
+        }
+
+        if (!sinSst)
+        {
+            claims["sst"] = sst ?? DatosFalsos.SelloInicial(sub).ToString("D");
+        }
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = issuer,
             Audience = audience,
-            Claims = new Dictionary<string, object>
-            {
-                ["sub"] = sub.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["email"] = $"qa{sub}@qa.aulacheck.test",
-                ["name"] = "[QA] Token de prueba",
-                ["role"] = rol,
-                ["jti"] = Guid.NewGuid().ToString("N"),
-            },
+            Claims = claims,
             IssuedAt = ahora,
             NotBefore = nbf ?? ahora,
             Expires = sinExp ? null : ahora.Add(expiraEn ?? TimeSpan.FromMinutes(60)),

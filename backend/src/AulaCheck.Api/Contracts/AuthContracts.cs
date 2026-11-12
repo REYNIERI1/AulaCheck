@@ -55,7 +55,18 @@ public sealed record LoginResponse(
 }
 
 /// <summary>Usuario autenticado dentro de <see cref="LoginResponse"/>.</summary>
-public sealed record LoginUserResponse(int Id, string Email, string NombreCompleto, string Rol);
+public sealed record LoginUserResponse(int Id, string Email, string NombreCompleto, string Rol)
+{
+    /// <summary>Representación segura para logs: correo y nombre enmascarados (criterio D-B1).</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(DatosEnmascarados.Numero(Id))
+            .Append(", Email = ").Append(DatosEnmascarados.Email(Email))
+            .Append(", NombreCompleto = ").Append(DatosEnmascarados.Texto(NombreCompleto))
+            .Append(", Rol = ").Append(Rol);
+        return true;
+    }
+}
 
 /// <summary>Respuesta 200 de <c>GET /api/auth/me</c>. <c>docente</c> y <c>estudiante</c> son <c>null</c> si no aplican.</summary>
 public sealed record MeResponse(
@@ -66,10 +77,35 @@ public sealed record MeResponse(
     bool Activo,
     DateTime? UltimoAccesoUtc,
     MeDocenteResponse? Docente,
-    MeEstudianteResponse? Estudiante);
+    MeEstudianteResponse? Estudiante)
+{
+    /// <summary>Representación segura para logs: correo y nombre enmascarados (criterio D-B1).</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(DatosEnmascarados.Numero(Id))
+            .Append(", Email = ").Append(DatosEnmascarados.Email(Email))
+            .Append(", NombreCompleto = ").Append(DatosEnmascarados.Texto(NombreCompleto))
+            .Append(", Rol = ").Append(Rol)
+            .Append(", Activo = ").Append(Activo ? "True" : "False")
+            .Append(", UltimoAccesoUtc = ").Append(DatosEnmascarados.Fecha(UltimoAccesoUtc))
+            .Append(", Docente = ").Append(Docente?.ToString() ?? "null")
+            .Append(", Estudiante = ").Append(Estudiante?.ToString() ?? "null");
+        return true;
+    }
+}
 
 /// <summary>Perfil de docente en <see cref="MeResponse"/>.</summary>
 public sealed record MeDocenteResponse(int Id, string CodigoEmpleado, string? Departamento);
 
 /// <summary>Ficha de estudiante en <see cref="MeResponse"/>.</summary>
-public sealed record MeEstudianteResponse(int Id, string NumeroCuenta, string EmailInstitucional);
+public sealed record MeEstudianteResponse(int Id, string NumeroCuenta, string EmailInstitucional)
+{
+    /// <summary>Representación segura para logs: número de cuenta y correo enmascarados (D-B1).</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(DatosEnmascarados.Numero(Id))
+            .Append(", NumeroCuenta = ").Append(DatosEnmascarados.Texto(NumeroCuenta))
+            .Append(", EmailInstitucional = ").Append(DatosEnmascarados.Email(EmailInstitucional));
+        return true;
+    }
+}

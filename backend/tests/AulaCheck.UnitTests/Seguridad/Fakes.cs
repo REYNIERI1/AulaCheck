@@ -122,3 +122,50 @@ internal static class UsuariosDePrueba
         return usuario;
     }
 }
+
+/// <summary>Repositorio de sesiones en memoria: registra cada llamada y sus argumentos (Fase 4).</summary>
+internal sealed class SesionesRepositorioFalso : ISesionesRepository
+{
+    public Dictionary<int, EstadoSesionUsuario> Estados { get; } = [];
+
+    public HashSet<string> Revocados { get; } = new(StringComparer.Ordinal);
+
+    public List<int> EstadosConsultados { get; } = [];
+
+    public List<string> JtisConsultados { get; } = [];
+
+    public List<(TokenRevocado Token, DateTime VencidosAntesDeUtc)> Revocaciones { get; } = [];
+
+    public List<int> Rotaciones { get; } = [];
+
+    public Task<EstadoSesionUsuario?> ObtenerEstadoSesionAsync(int usuarioId, CancellationToken cancellationToken = default)
+    {
+        EstadosConsultados.Add(usuarioId);
+        return Task.FromResult(Estados.GetValueOrDefault(usuarioId));
+    }
+
+    public Task<bool> EstaRevocadoAsync(string jti, CancellationToken cancellationToken = default)
+    {
+        JtisConsultados.Add(jti);
+        return Task.FromResult(Revocados.Contains(jti));
+    }
+
+    public Task RevocarAsync(TokenRevocado token, DateTime vencidosAntesDeUtc, CancellationToken cancellationToken = default)
+    {
+        Revocaciones.Add((token, vencidosAntesDeUtc));
+        Revocados.Add(token.Jti);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RotarSelloSeguridadAsync(int usuarioId, CancellationToken cancellationToken = default)
+    {
+        Rotaciones.Add(usuarioId);
+        if (!Estados.TryGetValue(usuarioId, out var estado))
+        {
+            return Task.FromResult(false);
+        }
+
+        Estados[usuarioId] = estado with { SelloSeguridad = Guid.NewGuid() };
+        return Task.FromResult(true);
+    }
+}

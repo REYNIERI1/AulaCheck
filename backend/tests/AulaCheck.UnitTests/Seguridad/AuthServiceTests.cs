@@ -396,6 +396,35 @@ public sealed class AuthServiceTests
         Assert.Null(await _sut.ObtenerUsuarioActualAsync(id));
     }
 
+    // ---------- Fase 4: sello de seguridad en el token ----------
+
+    [Theory]
+    [InlineData(1, "docente01@qa.aulacheck.test")]
+    [InlineData(2, "estudiante01@qa.aulacheck.test")]
+    [InlineData(3, "admin@qa.aulacheck.test")]
+    public async Task Login_EmiteElTokenConElSelloActualDelUsuario(int id, string email)
+    {
+        var resultado = await _sut.LoginAsync(email, Password);
+
+        Assert.Equal(EstadoLogin.Exitoso, resultado.Estado);
+        var datos = Assert.Single(_tokens.Emitidos);
+        Assert.NotEqual(Guid.Empty, datos.SelloSeguridad);
+        Assert.Equal(Usuario(id).SelloSeguridad, datos.SelloSeguridad);
+    }
+
+    [Fact]
+    public async Task Login_DespuesDeRotarElSello_EmiteElSelloNuevo()
+    {
+        var anterior = Usuario(1).SelloSeguridad;
+        Usuario(1).RotarSelloSeguridad();
+
+        await _sut.LoginAsync("docente01@qa.aulacheck.test", Password);
+
+        var datos = Assert.Single(_tokens.Emitidos);
+        Assert.NotEqual(anterior, datos.SelloSeguridad);
+        Assert.Equal(Usuario(1).SelloSeguridad, datos.SelloSeguridad);
+    }
+
     [Fact]
     public void Constructor_ConDependenciaNula_Lanza()
     {

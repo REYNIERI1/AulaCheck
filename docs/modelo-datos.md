@@ -62,6 +62,14 @@ erDiagram
 - `UltimoAccesoUtc` datetime2 NULL
 - `IntentosFallidosConsecutivos` int, default 0, CHECK >= 0 (Fase 3, bloqueo de cuenta)
 - `BloqueadoHastaUtc` datetime2 NULL (Fase 3)
+- `SelloSeguridad` uniqueidentifier, default NEWID() (Fase 4; viaja en el token como `sst`; se rota con logout-all)
+
+**TokensRevocados** (Fase 4, revocación de tokens por `jti`)
+- `Id` bigint PK
+- `Jti` nvarchar(64) **UNIQUE**
+- `UsuarioId` FK→Usuarios (NO ACTION); índice (`UsuarioId`, `ExpiraEnUtc`)
+- `ExpiraEnUtc` datetime2, con índice
+- `RevocadoEnUtc` datetime2, default `SYSUTCDATETIME()`
 
 ### Esquema `academico`
 **Docentes**

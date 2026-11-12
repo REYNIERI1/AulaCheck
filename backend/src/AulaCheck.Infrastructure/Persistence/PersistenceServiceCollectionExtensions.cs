@@ -2,8 +2,10 @@ using AulaCheck.Application.Abstractions.Security;
 using AulaCheck.Infrastructure.Persistence.Seed;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AulaCheck.Infrastructure.Persistence;
 
@@ -57,6 +59,11 @@ public static class PersistenceServiceCollectionExtensions
                 // Reintentos moderados ante fallos transitorios de SQL Server.
                 sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null);
             });
+
+            // Las violaciones de índice único (2601/2627) son esperadas y la aplicación las traduce a 409.
+            // EF Core registraría SaveChangesFailed como Error con el valor duplicado (dato personal),
+            // así que se baja a Debug. No se activa EnableSensitiveDataLogging.
+            options.ConfigureWarnings(w => w.Log((CoreEventId.SaveChangesFailed, LogLevel.Debug)));
 
             if (sembrarDatosDemo)
             {

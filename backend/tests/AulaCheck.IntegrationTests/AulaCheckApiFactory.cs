@@ -1,5 +1,6 @@
 using AulaCheck.Application.Abstractions.Persistence;
 using AulaCheck.IntegrationTests.Soporte;
+using AulaCheck.Pruebas.Compartido;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -53,7 +54,24 @@ public sealed class AulaCheckApiFactory : ApiFactoryBase
 /// <summary>API con repositorios y consultas FALSOS (en memoria, sin base de datos).</summary>
 public class FakeApiFactory : ApiFactoryBase
 {
+    public FakeApiFactory()
+    {
+        Sesiones = new SesionesFalsas(Datos);
+    }
+
     public DatosFalsos Datos { get; } = new();
+
+    /// <summary>
+    /// Validación de sesión en memoria (Fase 4). Sin este reemplazo, cada petición autenticada usaría el
+    /// <c>SesionesRepository</c> real: en Development consultaría AulaCheckDB y en Production fallaría con 500.
+    /// </summary>
+    public SesionesFalsas Sesiones { get; }
+
+    /// <summary>
+    /// Gestión académica en memoria (Fase 4, parte B). Sin este reemplazo, los endpoints de asignaturas, estudiantes,
+    /// matrículas y <c>GET /api/docentes</c> usarían los repositorios reales (AulaCheckDB en Development).
+    /// </summary>
+    public AcademicoEnMemoria Academico { get; } = GestionAcademicaFalsa.Sembrar(new AcademicoEnMemoria());
 
     protected override void ConfigurarServicios(IServiceCollection services)
     {
@@ -61,10 +79,25 @@ public class FakeApiFactory : ApiFactoryBase
         services.RemoveAll<IPerfilesAcademicos>();
         services.RemoveAll<IConsultasUsuarios>();
         services.RemoveAll<IConsultasAcademicas>();
+        services.RemoveAll<ISesionesRepository>();
         services.AddSingleton<IUsuarioRepository>(Datos);
         services.AddSingleton<IPerfilesAcademicos>(Datos);
         services.AddSingleton<IConsultasUsuarios>(Datos);
         services.AddSingleton<IConsultasAcademicas>(Datos);
+        services.AddSingleton<ISesionesRepository>(Sesiones);
+
+        // Fase 4 (parte B): una unidad en memoria por petición (equivale al DbContext con ámbito).
+        services.RemoveAll<IUnidadDeTrabajo>();
+        services.RemoveAll<IAsignaturasRepository>();
+        services.RemoveAll<IEstudiantesRepository>();
+        services.RemoveAll<IMatriculasRepository>();
+        services.RemoveAll<IConsultasDocentes>();
+        services.AddScoped(_ => Academico.NuevaUnidad());
+        services.AddScoped<IUnidadDeTrabajo>(sp => sp.GetRequiredService<UnidadAcademicaEnMemoria>());
+        services.AddScoped<IAsignaturasRepository>(sp => sp.GetRequiredService<UnidadAcademicaEnMemoria>());
+        services.AddScoped<IEstudiantesRepository>(sp => sp.GetRequiredService<UnidadAcademicaEnMemoria>());
+        services.AddScoped<IMatriculasRepository>(sp => sp.GetRequiredService<UnidadAcademicaEnMemoria>());
+        services.AddScoped<IConsultasDocentes>(sp => sp.GetRequiredService<UnidadAcademicaEnMemoria>());
     }
 }
 

@@ -97,11 +97,64 @@ public class Estudiante : Entity
         Usuario = usuario;
     }
 
+    /// <summary>
+    /// Actualiza los datos del estudiante: los textos se recortan y el correo se guarda en minúsculas. No cambia el
+    /// estado ni el usuario vinculado. La unicidad del número de cuenta y del correo la comprueba quien llama.
+    /// </summary>
+    /// <exception cref="ArgumentException">Si un dato falta, es demasiado largo o el correo no es válido.</exception>
+    public void ActualizarDatos(string numeroCuenta, string nombreCompleto, string emailInstitucional)
+    {
+        // Se validan todos los valores antes de asignar ninguno: si uno falla, la entidad no queda a medias.
+        var numeroValidado = Guard.Texto(numeroCuenta, 20, nameof(numeroCuenta));
+        var nombreValidado = Guard.Texto(nombreCompleto, 150, nameof(nombreCompleto));
+        var emailValidado = Guard.Email(emailInstitucional, nameof(emailInstitucional));
+
+        NumeroCuenta = numeroValidado;
+        NombreCompleto = nombreValidado;
+        EmailInstitucional = emailValidado;
+    }
+
     /// <summary>Activa al estudiante.</summary>
     public void Activar() => Activo = true;
 
     /// <summary>Desactiva al estudiante (se conserva su historial).</summary>
     public void Desactivar() => Activo = false;
+
+    /// <summary>
+    /// Activa o desactiva al estudiante y, si tiene un usuario vinculado, también a ese usuario: un estudiante
+    /// desactivado no puede seguir usando la aplicación, y al reactivarlo recupera el acceso. Es idempotente.
+    /// </summary>
+    /// <remarks>
+    /// Si el estudiante tiene <see cref="UsuarioId"/>, la navegación <see cref="Usuario"/> debe estar cargada, para
+    /// que ambos cambios se guarden juntos.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Si tiene usuario vinculado y la navegación no está cargada.</exception>
+    public void CambiarEstado(bool activo)
+    {
+        if (UsuarioId is not null && Usuario is null)
+        {
+            throw new InvalidOperationException(
+                "Para cambiar el estado de un estudiante con usuario vinculado, el usuario debe estar cargado.");
+        }
+
+        Activo = activo;
+        if (Usuario is null)
+        {
+            return;
+        }
+
+        if (activo)
+        {
+            Usuario.Activar();
+        }
+        else
+        {
+            Usuario.Desactivar();
+        }
+    }
+
+    /// <summary>Indica si se puede matricular al estudiante (o reactivar sus matrículas): solo si está activo.</summary>
+    public bool AdmiteMatriculas => Activo;
 
     private static Usuario ValidarUsuario(Usuario usuario)
     {

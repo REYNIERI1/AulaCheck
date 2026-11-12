@@ -38,6 +38,15 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.IntentosFallidosConsecutivos).HasDefaultValue(0).ValueGeneratedNever();
         builder.Property(u => u.BloqueadoHastaUtc);
 
+        // Sello de seguridad (Fase 4, claim "sst"). El dominio asigna el Guid y lo rota en "cerrar todas las sesiones".
+        // DEFAULT NEWID() solo rellena las filas existentes al agregar la columna (un valor distinto por fila) y
+        // las inserciones manuales. ValueGeneratedNever: EF siempre envía el valor del dominio al insertar.
+        builder.Property(u => u.SelloSeguridad)
+            .HasColumnType("uniqueidentifier")
+            .IsRequired()
+            .HasDefaultValueSql("NEWID()")
+            .ValueGeneratedNever();
+
         builder.HasIndex(u => u.Email).IsUnique().HasDatabaseName("UX_Usuarios_Email");
 
         // Docente y Estudiante referencian a Usuario como N:1 sin navegación inversa (se configuran en esas entidades);

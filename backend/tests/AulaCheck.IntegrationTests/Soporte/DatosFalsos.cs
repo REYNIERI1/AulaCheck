@@ -24,6 +24,7 @@ public sealed class DatosFalsos : IUsuarioRepository, IPerfilesAcademicos, ICons
     public const int EstudianteSinFichaId = 6;
 
     private static readonly PropertyInfo IdProperty = typeof(Entity<int>).GetProperty(nameof(Entity.Id))!;
+    private static readonly PropertyInfo SelloProperty = typeof(Usuario).GetProperty(nameof(Usuario.SelloSeguridad))!;
     private static readonly Lazy<string> HashLazy = new(() => new PasswordHasherService().Hash(Password));
 
     private readonly Lock _lock = new();
@@ -34,15 +35,22 @@ public sealed class DatosFalsos : IUsuarioRepository, IPerfilesAcademicos, ICons
 
     public DatosFalsos()
     {
-        Agregar(AdminId, "admin@qa.aulacheck.test", RolUsuario.Administrador);
-        Agregar(DocenteId, "docente@qa.aulacheck.test", RolUsuario.Docente);
-        Agregar(EstudianteId, "estudiante@qa.aulacheck.test", RolUsuario.Estudiante);
-        Agregar(InactivoId, "inactivo@qa.aulacheck.test", RolUsuario.Estudiante, activo: false);
-        Agregar(DocenteSinFichaId, "docente-sin-ficha@qa.aulacheck.test", RolUsuario.Docente);
-        Agregar(EstudianteSinFichaId, "estudiante-sin-ficha@qa.aulacheck.test", RolUsuario.Estudiante);
+        Agregar(AdminId, "admin@qa.aulacheck.test", RolUsuario.Administrador, selloDeterminista: true);
+        Agregar(DocenteId, "docente@qa.aulacheck.test", RolUsuario.Docente, selloDeterminista: true);
+        Agregar(EstudianteId, "estudiante@qa.aulacheck.test", RolUsuario.Estudiante, selloDeterminista: true);
+        Agregar(InactivoId, "inactivo@qa.aulacheck.test", RolUsuario.Estudiante, activo: false, selloDeterminista: true);
+        Agregar(DocenteSinFichaId, "docente-sin-ficha@qa.aulacheck.test", RolUsuario.Docente, selloDeterminista: true);
+        Agregar(EstudianteSinFichaId, "estudiante-sin-ficha@qa.aulacheck.test", RolUsuario.Estudiante, selloDeterminista: true);
         _docentes[DocenteId] = new PerfilDocente(501, "QA-D01", null);
         _estudiantes[EstudianteId] = new PerfilEstudiante(701, "QA-0001", "estudiante@qa.aulacheck.test");
     }
+
+    /// <summary>
+    /// Sello de seguridad inicial (determinista) de los usuarios fijos 1..6, para que <see cref="TokensDePrueba.Crear"/>
+    /// pueda fabricar tokens con un <c>sst</c> válido sin conocer la instancia de datos. Los usuarios creados con
+    /// <see cref="AgregarNuevo"/> conservan el sello aleatorio del constructor de <see cref="Usuario"/>.
+    /// </summary>
+    public static Guid SelloInicial(int usuarioId) => new(usuarioId, 0x5145, 0x4134, 0x51, 0x41, 0x53, 0x45, 0x4C, 0x4C, 0x4F, 0x01);
 
     /// <summary>PasswordHash (real, PBKDF2) de todos los usuarios falsos.</summary>
     public static string PasswordHash => HashLazy.Value;
@@ -68,10 +76,15 @@ public sealed class DatosFalsos : IUsuarioRepository, IPerfilesAcademicos, ICons
         }
     }
 
-    private Usuario Agregar(int id, string email, RolUsuario rol, bool activo = true)
+    private Usuario Agregar(int id, string email, RolUsuario rol, bool activo = true, bool selloDeterminista = false)
     {
         var usuario = new Usuario(email, PasswordHash, $"[QA] Usuario {id}", rol, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         IdProperty.SetValue(usuario, id);
+        if (selloDeterminista)
+        {
+            SelloProperty.SetValue(usuario, SelloInicial(id));
+        }
+
         if (!activo)
         {
             usuario.Desactivar();

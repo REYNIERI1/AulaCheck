@@ -36,8 +36,11 @@ public sealed class JwtTokenServiceTests
     private static JwtTokenService Servicio(JwtOptions? opciones = null)
         => new(Options.Create(opciones ?? Opciones()), new RelojFalso(Ahora));
 
+    // Sello de seguridad fijo (Fase 4): el emisor exige un sello distinto de Guid.Empty.
+    private static readonly Guid Sello = new("5c1d7e2a-3b4f-4a6e-9d8c-0123456789ab");
+
     private static DatosToken Datos(RolUsuario rol, int? docenteId = null, int? estudianteId = null)
-        => new(42, "docente01@demo.aulacheck.test", "[DEMO] Docente Uno", rol, docenteId, estudianteId);
+        => new(42, "docente01@demo.aulacheck.test", "[DEMO] Docente Uno", rol, docenteId, estudianteId) { SelloSeguridad = Sello };
 
     private static Dictionary<string, JsonElement> Payload(string token)
     {
@@ -59,7 +62,7 @@ public sealed class JwtTokenServiceTests
         var p = Payload(token.AccessToken);
 
         Assert.Equal(
-            new[] { "aud", "docente_id", "email", "exp", "iat", "iss", "jti", "name", "nbf", "role", "sub" },
+            new[] { "aud", "docente_id", "email", "exp", "iat", "iss", "jti", "name", "nbf", "role", "sst", "sub" },
             p.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("42", p["sub"].GetString());
         Assert.Equal("docente01@demo.aulacheck.test", p["email"].GetString());
@@ -69,6 +72,7 @@ public sealed class JwtTokenServiceTests
         Assert.Equal("AulaCheck.Api", p["iss"].GetString());
         Assert.Equal("AulaCheck.Clients", p["aud"].GetString());
         Assert.Equal(32, p["jti"].GetString()!.Length);
+        Assert.Equal("5c1d7e2a-3b4f-4a6e-9d8c-0123456789ab", p["sst"].GetString());
     }
 
     [Fact]
@@ -91,7 +95,7 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(rol.ToString(), p["role"].GetString());
         Assert.False(p.ContainsKey("docente_id"));
         Assert.False(p.ContainsKey("estudiante_id"));
-        Assert.Equal(10, p.Count); // sub, email, name, role, jti, iat, nbf, exp, iss, aud
+        Assert.Equal(11, p.Count); // sub, email, name, role, jti, sst, iat, nbf, exp, iss, aud
     }
 
     [Fact]
@@ -194,6 +198,76 @@ public sealed class JwtTokenServiceTests
         {
             Assert.DoesNotContain(clave, ex.Message, StringComparison.Ordinal);
         }
+    }
+
+    // ---------- Fase 4: claim sst ----------
+
+    [Theory]
+    [InlineData(RolUsuario.Administrador)]
+    [InlineData(RolUsuario.Docente)]
+    [InlineData(RolUsuario.Estudiante)]
+    public void Sst_EsElSelloDelUsuarioEnFormatoD(RolUsuario rol)
+    {
+        var sello = Guid.NewGuid();
+        var datos = Datos(rol) with { SelloSeguridad = sello };
+
+        var p = Payload(Servicio().CrearToken(datos).AccessToken);
+
+        Assert.Equal(JsonValueKind.String, p["sst"].ValueKind);
+        Assert.Equal(sello.ToString("D"), p["sst"].GetString());
+        Assert.True(Guid.TryParseExact(p["sst"].GetString(), "D", out var leido));
+        Assert.Equal(sello, leido);
+    }
+
+    [Fact]
+    public void Sst_DosSellosDistintos_TokensConSstDistinto()
+    {
+        var servicio = Servicio();
+        var a = Payload(servicio.CrearToken(Datos(RolUsuario.Docente) with { SelloSeguridad = Guid.NewGuid() }).AccessToken)["sst"].GetString();
+        var b = Payload(servicio.CrearToken(Datos(RolUsuario.Docente) with { SelloSeguridad = Guid.NewGuid() }).AccessToken)["sst"].GetString();
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void Sst_MismoSelloEnVariosTokens_SeRepiteYElJtiNo()
+    {
+        var servicio = Servicio();
+        var t1 = Payload(servicio.CrearToken(Datos(RolUsuario.Docente)).AccessToken);
+        var t2 = Payload(servicio.CrearToken(Datos(RolUsuario.Docente)).AccessToken);
+
+        Assert.Equal(t1["sst"].GetString(), t2["sst"].GetString());
+        Assert.NotEqual(t1["jti"].GetString(), t2["jti"].GetString());
+    }
+
+    [Fact]
+    public void SelloGuidEmpty_LanzaArgumentException()
+    {
+        var datos = Datos(RolUsuario.Docente) with { SelloSeguridad = Guid.Empty };
+
+        var ex = Assert.Throws<ArgumentException>(() => Servicio().CrearToken(datos));
+
+        Assert.Equal("datos", ex.ParamName);
+    }
+
+    [Fact]
+    public void DatosTokenSinSello_PorDefectoGuidEmpty_LanzaArgumentException()
+    {
+        // Regresión de la Fase 4: un DatosToken construido como en la Fase 3 (sin SelloSeguridad) no emite token.
+        var datos = new DatosToken(42, "docente01@demo.aulacheck.test", "[DEMO] Docente Uno", RolUsuario.Docente, 7, null);
+
+        Assert.Equal(Guid.Empty, datos.SelloSeguridad);
+        Assert.Throws<ArgumentException>(() => Servicio().CrearToken(datos));
+    }
+
+    [Fact]
+    public void SelloGuidEmpty_ConClaveCorta_PrevaleceElErrorDeClave()
+    {
+        var opciones = Opciones();
+        opciones.SigningKey = "corta";
+        var datos = Datos(RolUsuario.Docente) with { SelloSeguridad = Guid.Empty };
+
+        Assert.Throws<InvalidOperationException>(() => Servicio(opciones).CrearToken(datos));
     }
 
     [Fact]

@@ -8,10 +8,10 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace AulaCheck.Api.Controllers;
 
-/// <summary>Inicio de sesión (JWT) y perfil del usuario autenticado.</summary>
+/// <summary>Inicio y cierre de sesión (JWT) y perfil del usuario autenticado.</summary>
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(AuthService authService) : ControllerBase
+public sealed class AuthController(AuthService authService, SesionService sesionService) : ControllerBase
 {
     /// <summary>Inicia sesión con correo y contraseña y devuelve un token de acceso JWT.</summary>
     /// <response code="200">Credenciales válidas: token emitido.</response>
@@ -84,5 +84,47 @@ public sealed class AuthController(AuthService authService) : ControllerBase
             perfil.UltimoAccesoUtc,
             perfil.Docente is { } d ? new MeDocenteResponse(d.Id, d.CodigoEmpleado, d.Departamento) : null,
             perfil.Estudiante is { } e ? new MeEstudianteResponse(e.Id, e.NumeroCuenta, e.EmailInstitucional) : null));
+    }
+
+    /// <summary>
+    /// Cierra la sesión actual: revoca solo este token (su <c>jti</c> se guarda hasta su <c>exp</c>).
+    /// Después, cualquier uso del mismo token responde 401.
+    /// </summary>
+    /// <response code="204">Sesión cerrada.</response>
+    /// <response code="401">Sin token, token inválido o expirado, o ya revocado.</response>
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        if (User.ObtenerUsuarioId() is not { } usuarioId
+            || User.ObtenerJti() is not { } jti
+            || User.ObtenerExpiracionUtc() is not { } expiraUtc)
+        {
+            return Challenge();
+        }
+
+        await sesionService.CerrarSesionAsync(usuarioId, jti, expiraUtc, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Cierra todas las sesiones del usuario: rota su sello de seguridad, así que todos sus tokens dejan de servir,
+    /// incluido el actual.
+    /// </summary>
+    /// <response code="204">Todas las sesiones cerradas.</response>
+    /// <response code="401">Sin token, o token inválido, expirado o revocado.</response>
+    [HttpPost("logout-all")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<IActionResult> LogoutAll(CancellationToken cancellationToken)
+    {
+        if (User.ObtenerUsuarioId() is not { } usuarioId
+            || !await sesionService.CerrarTodasAsync(usuarioId, cancellationToken))
+        {
+            return Challenge();
+        }
+
+        return NoContent();
     }
 }

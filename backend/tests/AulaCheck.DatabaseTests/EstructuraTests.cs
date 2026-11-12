@@ -28,7 +28,7 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     }
 
     [Fact]
-    public void ExistenLas13TablasEnSusEsquemas()
+    public void ExistenLas14TablasEnSusEsquemas()
     {
         var tablas = Db.Database
             .SqlQueryRaw<string>(
@@ -36,18 +36,19 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
                 "WHERE s.name IN ('seguridad', 'academico', 'integracion')")
             .ToList();
 
-        Assert.Equal(13, tablas.Count);
+        Assert.Equal(14, tablas.Count); // Fase 4: + seguridad.TokensRevocados
         Assert.Equal(BaseDePruebas.Tablas.Order(StringComparer.Ordinal), tablas.Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void LasMigracionesInicialYFase3EstanAplicadas()
+    public void LasMigracionesInicialFase3YFase4EstanAplicadas()
     {
         var aplicadas = Db.Database.GetAppliedMigrations().ToList();
 
-        Assert.Equal(2, aplicadas.Count);
+        Assert.Equal(3, aplicadas.Count);
         Assert.EndsWith("_InicialAulaCheck", aplicadas[0], StringComparison.Ordinal);
         Assert.EndsWith("_Fase3SeguridadYRoles", aplicadas[1], StringComparison.Ordinal);
+        Assert.EndsWith("_Fase4SesionesYRevocacion", aplicadas[2], StringComparison.Ordinal);
 
         var enHistorial = Db.Database
             .SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM dbo.__EFMigrationsHistory WHERE MigrationId LIKE '%[_]InicialAulaCheck'")
@@ -88,6 +89,7 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     [InlineData("FK_Asistencias_SesionesClase_SesionClaseId", "NO_ACTION")]
     [InlineData("FK_ReunionesVirtuales_SesionesClase_SesionClaseId", "NO_ACTION")]
     [InlineData("FK_EventosParticipante_Estudiantes_EstudianteId", "NO_ACTION")]
+    [InlineData("FK_TokensRevocados_Usuarios_UsuarioId", "NO_ACTION")]
     public void LaAccionDeBorradoDeLaFkEsLaPrevista(string fk, string accion)
     {
         var real = Db.Database

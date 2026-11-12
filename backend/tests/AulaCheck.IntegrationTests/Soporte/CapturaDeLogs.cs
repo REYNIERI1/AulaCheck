@@ -17,7 +17,7 @@ public sealed class CapturaDeLogs : ILoggerProvider
     }
 
     /// <summary>Texto completo (mensaje, valores del estado, ámbitos y excepción) para buscar filtraciones.</summary>
-    public sealed record EntradaLog(string Categoria, LogLevel Nivel, int EventoId, string Mensaje, string TextoCompleto);
+    public sealed record EntradaLog(string Categoria, LogLevel Nivel, int EventoId, string Mensaje, string TextoCompleto, string? EventoNombre = null);
 
     private sealed class Logger(string categoria, ConcurrentQueue<EntradaLog> destino) : ILogger
     {
@@ -33,7 +33,7 @@ public sealed class CapturaDeLogs : ILoggerProvider
                 ? string.Join(" | ", pares.Select(p => $"{p.Key}={p.Value}"))
                 : Convert.ToString(state, System.Globalization.CultureInfo.InvariantCulture);
             var texto = $"{mensaje} || {valores} || {exception}";
-            destino.Enqueue(new EntradaLog(categoria, logLevel, eventId.Id, mensaje, texto));
+            destino.Enqueue(new EntradaLog(categoria, logLevel, eventId.Id, mensaje, texto, eventId.Name));
         }
     }
 }

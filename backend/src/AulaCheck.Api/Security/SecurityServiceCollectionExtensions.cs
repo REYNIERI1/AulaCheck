@@ -123,6 +123,8 @@ internal static class SecurityServiceCollectionExtensions
 
         bearer.Events = new JwtBearerEvents
         {
+            // Fase 4: usuario existente y activo, sello de seguridad vigente y jti no revocado (consulta a la base).
+            OnTokenValidated = ValidacionSesion.OnTokenValidatedAsync,
             OnChallenge = async context =>
             {
                 // Se sustituye la respuesta por defecto: 401 + "WWW-Authenticate: Bearer" + ProblemDetails,

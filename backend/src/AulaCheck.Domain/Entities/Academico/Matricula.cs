@@ -43,4 +43,8 @@ public class Matricula : Entity
 
     /// <summary>Reactiva una matrícula retirada.</summary>
     public void Reactivar() => Estado = EstadoMatricula.Activa;
+
+    /// <summary>Cambia el estado de la matrícula (retirar o reactivar). Es idempotente.</summary>
+    /// <exception cref="ArgumentException">Si el estado no es un valor definido.</exception>
+    public void CambiarEstado(EstadoMatricula estado) => Estado = Guard.Enum(estado, nameof(estado));
 }

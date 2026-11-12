@@ -256,7 +256,7 @@ public sealed class AulaCheckDbE2ETests(AulaCheckDbE2EFixture fixture)
         }
         finally
         {
-            await AulaCheckDbE2EFixture.BorrarUsuarioTemporalAsync(id);
+            await AulaCheckDbE2EFixture.BorrarUsuariosTemporalesAsync(id);
         }
 
         Assert.Empty(await AulaCheckDbE2EFixture.ConsultarAsync("SELECT Id FROM seguridad.Usuarios WHERE Id = @id", ("@id", id)));
@@ -280,7 +280,7 @@ public sealed class AulaCheckDbE2ETests(AulaCheckDbE2EFixture fixture)
         }
         finally
         {
-            await AulaCheckDbE2EFixture.BorrarUsuarioTemporalAsync(id);
+            await AulaCheckDbE2EFixture.BorrarUsuariosTemporalesAsync(id);
         }
     }
 
@@ -309,14 +309,14 @@ public sealed class AulaCheckDbE2ETests(AulaCheckDbE2EFixture fixture)
             using var despues = await Http.GetAsync(client, "/api/auth/me", token);
             await Http.AssertNoAutenticadoAsync(despues);
 
-            // Contrato ("Precisiones"): los demás endpoints confían en el token hasta su expiración.
+            // Fase 4 (parte A) sustituye la precisión de la Fase 3 ("los demás endpoints confían en el token hasta su
+            // expiración"): un usuario inactivo recibe 401 en TODOS los endpoints protegidos.
             using var matriculas = await Http.GetAsync(client, "/api/estudiantes/me/matriculas", token);
-            Assert.Equal(HttpStatusCode.OK, matriculas.StatusCode);
-            Assert.Equal(0, (await Http.JsonAsync(matriculas)).GetArrayLength());
+            await Http.AssertNoAutenticadoAsync(matriculas);
         }
         finally
         {
-            await AulaCheckDbE2EFixture.BorrarUsuarioTemporalAsync(id);
+            await AulaCheckDbE2EFixture.BorrarUsuariosTemporalesAsync(id);
         }
     }
 

@@ -146,6 +146,155 @@ Las fases siguientes los ampliarán.
 - **Versionado:** las rutas no llevan versión. Si se introduce un cambio incompatible, se agregará el prefijo `/api/v2` y se mantendrá `/api`.
 - **Dispositivo físico / HTTPS:** fuera de alcance. Requiere autorización del usuario (firewall, interfaz de escucha o certificados).
 
+## Fase 4 (parte A) – Validación de sesión, usuarios desactivados y revocación
+
+Sustituye estas precisiones de la Fase 3: "Usuario desactivado con un token vigente" y "Cierre de sesión: solo local".
+
+### Validación de cada petición autenticada
+Además de firma, emisor, audiencia y vigencia, **cada** petición con token se valida contra la base (`seguridad.Usuarios` / `seguridad.TokensRevocados`). Responde **401** (mismo ProblemDetails "Se requiere un token de acceso válido." y `WWW-Authenticate: Bearer`) si:
+1. el usuario (`sub`) no existe;
+2. el usuario está **inactivo** (`Activo = 0`), lo que aplica en **todos** los endpoints protegidos, no solo en `/me`;
+3. el claim `sst` (sello de seguridad) no coincide con el `SelloSeguridad` actual del usuario. El sello cambia al **cerrar todas las sesiones**, así que los tokens emitidos antes quedan invalidados;
+4. el `jti` del token está en la lista de revocados. Esto ocurre al **cerrar la sesión actual**.
+
+Los tokens emitidos antes de esta fase no tienen `sst`, así que se rechazan con 401 y el cliente debe volver a iniciar sesión.
+
+Nuevo claim en el token: `sst`, el sello de seguridad del usuario (GUID en formato texto). No es secreto, pero no es predecible.
+
+### `POST /api/auth/logout` (autenticado, cualquier rol)
+Revoca **solo el token actual**: guarda su `jti` hasta su `exp`.
+- **204** sin cuerpo. Es idempotente: si el token ya está revocado, el siguiente uso responde 401.
+- **401** si el token es inválido o ya fue revocado.
+
+### `POST /api/auth/logout-all` (autenticado, cualquier rol)
+Cierra **todas** las sesiones del usuario: rota su `SelloSeguridad`, así que todos sus tokens dejan de servir, incluido el actual.
+- **204** sin cuerpo.
+- **401** si el token es inválido.
+
+### Compatibilidad con Flutter
+- **Cerrar sesión:** llamar a `POST /api/auth/logout` y, con cualquier resultado (204, 401 o error de red), borrar el token local.
+- **"Cerrar sesión en todos los dispositivos":** llamar a `POST /api/auth/logout-all`.
+  - Con 204 o 401: cerrar la sesión local.
+  - Con 5xx o error de red: conservar la sesión y ofrecer reintentar (las otras sesiones podrían seguir activas).
+- **401 en cualquier endpoint, excepto `POST /api/auth/login`:** la sesión ya no es válida (expiró, fue revocada o el usuario está desactivado). Borrar el token e ir al login. En el login, 401 significa "Credenciales inválidas.".
+- **Base de datos no disponible durante la validación de sesión:** responde **500** (ProblemDetails), **nunca 401**. El cliente no debe cerrar la sesión ante un 5xx.
+- **Un logout repetido con el mismo token** responde 401, porque ese token ya está revocado. Un logout simultáneo con el mismo token nunca produce 500.
+- **`WWW-Authenticate`:** siempre es `Bearer`, sin `error` ni `error_description` (`IncludeErrorDetails=false`). La API no revela el motivo del rechazo.
+- **429:** en esta fase solo lo devuelve `POST /api/auth/login`.
+- **Login durante un logout-all:** según el orden de las operaciones, el token nuevo puede emitirse con el sello anterior (y quedar invalidado) o con el nuevo. En el primer caso, el cliente recibirá 401 y volverá a iniciar sesión.
+
+### Datos
+- `seguridad.Usuarios.SelloSeguridad`: `uniqueidentifier NOT NULL DEFAULT NEWID()`. Las filas existentes reciben un valor nuevo.
+- `seguridad.TokensRevocados`:
+  - `Id` bigint PK
+  - `Jti` nvarchar(64) **UNIQUE**
+  - `UsuarioId` FK→Usuarios (NO ACTION). Índice compuesto (`UsuarioId`, `ExpiraEnUtc`): sirve a la FK y a la limpieza por usuario.
+  - `ExpiraEnUtc` datetime2, con índice propio
+  - `RevocadoEnUtc` datetime2, default `SYSUTCDATETIME()`
+- Al revocar un token se eliminan los registros vencidos **del mismo usuario** (`ExpiraEnUtc < ahora − ClockSkew`, para no reactivar un token que todavía está dentro de la tolerancia de reloj), así la tabla no crece sin límite.
+- Una petición autenticada a una ruta inexistente responde 404 sin consultar la base.
+
+## Fase 4 (parte B) – Gestión académica: asignaturas, estudiantes y matrículas
+
+**Reglas generales**
+- Las escrituras las hace solo el **Administrador**. Un Docente solo **lee** sus propias asignaturas y las matrículas de ellas. El Estudiante conserva sus endpoints de la Fase 3.
+- **Errores:**
+  - 400: validación (`ValidationProblemDetails`).
+  - 404: el recurso no existe. También se usa cuando un Docente intenta leer una asignatura **ajena**, para no revelar que existe.
+  - 409: conflicto por duplicado o por dependencias. ProblemDetails con un `detail` en español que explica el motivo.
+  - 422: regla de negocio. Por ejemplo, matricular en una asignatura inactiva o a un estudiante inactivo.
+- **Borrado:**
+  - `DELETE` físico solo si no hay dependencias; si las hay, responde **409** y sugiere desactivar.
+  - Las matrículas no se borran: se retiran (`Estado = Retirada`), para conservar el historial.
+- **Listados paginados:** `?pagina=1&tamano=20` (tamaño de 1 a 100, por defecto 20) y `?buscar=` (texto en código, nombre, número de cuenta o correo, según el recurso). Respuesta `{ "items": [...], "total": n, "pagina": 1, "tamano": 20 }`.
+- **Textos:** se recortan los espacios, y los correos se guardan en minúsculas.
+- **Respuestas 201:** incluyen la cabecera `Location`.
+
+### Docentes (solo lectura, necesario para asignar asignaturas)
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/docentes` | Administrador | 200 `[{ id, usuarioId, codigoEmpleado, nombreCompleto, email, departamento }]` |
+
+### Asignaturas
+`AsignaturaDto = { id, codigo, nombre, seccion, periodo, activa, docente: { id, nombreCompleto, codigoEmpleado }, estudiantesMatriculados }` (este último cuenta solo las matrículas Activas).
+
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/asignaturas` | Administrador (todas) · Docente (solo las suyas) | 200 paginado. Filtros `?buscar=`, `?periodo=`, `?activa=` |
+| `GET /api/asignaturas/{id}` | Administrador · Docente (si es suya) | 200 · 404 |
+| `POST /api/asignaturas` | Administrador | 201 · 400 · 409 (`codigo+seccion+periodo` duplicado) · 422 (el docente no existe) |
+| `PUT /api/asignaturas/{id}` | Administrador | 200 · 400 · 404 · 409 · 422 |
+| `PATCH /api/asignaturas/{id}/estado` | Administrador | 200 · 404 |
+| `DELETE /api/asignaturas/{id}` | Administrador | 204 · 404 · 409 (tiene matrículas o sesiones) |
+
+- Cuerpo de `POST` y `PUT`: `{ codigo (≤20), nombre (≤150), seccion (≤10), periodo (≤20), docenteId }`.
+- Cuerpo de `PATCH .../estado`: `{ activa: bool }`.
+
+### Estudiantes (fichas académicas)
+`EstudianteDto = { id, numeroCuenta, nombreCompleto, emailInstitucional, activo, usuarioId|null }`
+
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/estudiantes` | Administrador | 200 paginado. Filtros `?buscar=`, `?activo=` |
+| `GET /api/estudiantes/{id}` | Administrador | 200 · 404 |
+| `POST /api/estudiantes` | Administrador | 201 · 400 · 409 (`numeroCuenta` o `emailInstitucional` duplicado) |
+| `PUT /api/estudiantes/{id}` | Administrador | 200 · 400 · 404 · 409 |
+| `PATCH /api/estudiantes/{id}/estado` | Administrador | 200 · 404 |
+| `DELETE /api/estudiantes/{id}` | Administrador | 204 · 404 · 409 (tiene matrículas, participaciones o asistencias) |
+
+- Cuerpo de `POST` y `PUT`: `{ numeroCuenta (≤20), nombreCompleto (≤150), emailInstitucional (≤256, email) }`.
+- Cuerpo de `PATCH .../estado`: `{ activo: bool }`.
+- **Desactivar** un estudiante con usuario vinculado **también desactiva ese usuario**, y sus tokens dejan de servir de inmediato (parte A). Reactivarlo reactiva también el usuario.
+- Esta fase **no** crea cuentas de usuario ni contraseñas para los estudiantes (fuera de alcance).
+
+### Matrículas
+`MatriculaDto = { asignaturaId, estudianteId, numeroCuenta, nombreCompleto, emailInstitucional, estado, fechaMatriculaUtc }`
+
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/asignaturas/{id}/matriculas` | Administrador · Docente (si es suya) | 200 `[MatriculaDto]`. Filtro `?estado=Activa\|Retirada` · 404 |
+| `POST /api/asignaturas/{id}/matriculas` | Administrador | **201** si es nueva · **200** si estaba Retirada y se reactiva · 400 · 404 (asignatura o estudiante inexistente) · **409** si ya está Activa · **422** si la asignatura o el estudiante están inactivos |
+| `PATCH /api/asignaturas/{id}/matriculas/{estudianteId}` | Administrador | 200 · 400 · 404 · 422 |
+
+- Cuerpo de `POST`: `{ estudianteId }`.
+- Cuerpo de `PATCH`: `{ estado: "Activa" | "Retirada" }`.
+
+### Precisiones de la parte B (revisadas después de la implementación)
+- **Location del 201 de matrícula:** `/api/asignaturas/{id}/matriculas`, que es el listado. No existe un GET individual de matrícula.
+- **Dependencias que bloquean un `DELETE` (409)**, con un `detail` que las enumera y sugiere desactivar:
+  - Asignatura: matrículas, sesiones o vínculos externos.
+  - Estudiante: matrículas, participaciones, asistencias, eventos de reuniones, vínculos externos o **usuario vinculado**.
+- **Orden de comprobación:**
+  - POST de asignatura: 400 → 422 (el docente no existe) → 409.
+  - POST de matrícula: 400 → 404 → 422 (asignatura o estudiante inactivos) → 409 o reactivación. Una matrícula Activa en una asignatura inactiva responde 422.
+  - PATCH de matrícula: retirar siempre está permitido. Reactivar exige que la asignatura y el estudiante estén activos (422). Repetir el estado actual responde 200, sin cambios.
+- **Valores exactos:** `estado` (en la consulta y en el cuerpo) acepta solo `Activa` o `Retirada`, distinguiendo mayúsculas; otro valor → 400. `activa`/`activo` en los PATCH de estado son obligatorios: un cuerpo vacío → 400.
+- **Validación:**
+  - Las longitudes se miden antes del recorte de espacios.
+  - `buscar` admite hasta 100 caracteres. La búsqueda es por subcadena, sin distinguir mayúsculas, y los comodines `%`, `_` y `[` se tratan como literales.
+  - Una página posterior a la última devuelve `items: []` con el `total` real.
+- **Orden de los listados:**
+  - Asignaturas: Codigo, Seccion, Periodo.
+  - Estudiantes y matrículas: NumeroCuenta.
+  - Docentes: nombre.
+- **Concurrencia:** no hay control optimista; en las actualizaciones gana la última. Dos altas simultáneas con un mismo valor único → una 201 y la otra 409.
+- **415:** una petición POST, PUT o PATCH sin `Content-Type: application/json` responde 415 (ProblemDetails). Con `application/json` y el cuerpo vacío o inválido responde 400.
+- **Mensajes de validación (400):** en español. No exponen tipos ni mensajes internos de .NET.
+- **Orden alfabético:** sigue la intercalación de la base (`Modern_Spanish_CI_AS`), no un orden binario.
+- **Logs:**
+  - Los records de petición y respuesta con datos personales (número de cuenta, nombre, correo) los muestran enmascarados en `ToString()`.
+  - Con el nivel **Debug** activado para EF Core (nunca en producción), el evento `SaveChangesFailed` de una carrera de duplicados puede incluir el valor duplicado. Por eso EF Core no debe configurarse por debajo de Information fuera de un diagnóstico local.
+
+### Matriz de permisos (Fase 4)
+| Recurso | Anónimo | Estudiante | Docente | Administrador |
+|---|---|---|---|---|
+| `POST /api/auth/logout`, `logout-all` | 401 | ✅ | ✅ | ✅ |
+| `GET /api/docentes` | 401 | 403 | 403 | ✅ |
+| `GET /api/asignaturas`, `GET /api/asignaturas/{id}` | 401 | 403 | ✅ (solo las suyas; ajena → 404) | ✅ |
+| `GET /api/asignaturas/{id}/matriculas` | 401 | 403 | ✅ (solo las suyas; ajena → 404) | ✅ |
+| Escrituras de asignaturas, estudiantes y matrículas | 401 | 403 | 403 | ✅ |
+| `GET /api/estudiantes`, `GET /api/estudiantes/{id}` | 401 | 403 | 403 | ✅ |
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.

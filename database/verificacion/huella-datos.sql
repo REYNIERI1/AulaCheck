@@ -1,6 +1,7 @@
 -- Huella de SOLO LECTURA de los datos de AulaCheckDB: filas y checksum por tabla.
 -- Sirve para demostrar que una migración no altera los datos existentes.
--- En Usuarios se excluyen las columnas que cambian por el uso normal (UltimoAccesoUtc y las de bloqueo de la Fase 3).
+-- En Usuarios se excluyen las columnas que cambian por el uso normal (UltimoAccesoUtc, las de bloqueo de la Fase 3
+-- y SelloSeguridad de la Fase 4).
 USE AulaCheckDB;
 SET NOCOUNT ON;
 IF DB_NAME() <> N'AulaCheckDB' BEGIN RAISERROR(N'ABORTADO: el contexto no es AulaCheckDB.', 16, 1); RETURN; END
@@ -21,3 +22,11 @@ UNION ALL SELECT 'integracion.ReunionesVirtuales', COUNT(*), CHECKSUM_AGG(BINARY
 UNION ALL SELECT 'integracion.EventosParticipante', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.EventosParticipante
 UNION ALL SELECT 'integracion.Sincronizaciones', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.Sincronizaciones
 ORDER BY tabla;
+
+-- Fase 4: seguridad.TokensRevocados (en una consulta aparte porque la tabla no existe antes de Fase4SesionesYRevocacion).
+-- La expresión de Usuarios NO incluye SelloSeguridad: cambia legítimamente con "cerrar todas las sesiones".
+IF OBJECT_ID(N'seguridad.TokensRevocados') IS NOT NULL
+    EXEC (N'SELECT ''seguridad.TokensRevocados'' AS tabla, COUNT(*) AS filas, CHECKSUM_AGG(BINARY_CHECKSUM(*)) AS huella
+          FROM seguridad.TokensRevocados;');
+ELSE
+    SELECT 'seguridad.TokensRevocados' AS tabla, CAST(NULL AS int) AS filas, CAST(NULL AS int) AS huella; -- tabla aún no creada

@@ -29,4 +29,9 @@
     <ProjectReference Include="..\..\src\AulaCheck.Integrations\AulaCheck.Integrations.csproj" />
   </ItemGroup>
 
+  <!-- Fase 4 (parte B): almacén académico en memoria compartido con AulaCheck.IntegrationTests. -->
+  <ItemGroup>
+    <Compile Include="..\Compartido\**\*.cs" LinkBase="Compartido" />
+  </ItemGroup>
+
 </Project>

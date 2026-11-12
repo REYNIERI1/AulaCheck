@@ -29,4 +29,9 @@
     <ProjectReference Include="..\..\src\AulaCheck.Infrastructure\AulaCheck.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Tiempos de espera y diagnóstico compartidos (fallo intermitente, docs/qa/fase-4b-resultados.md). -->
+  <ItemGroup>
+    <Compile Include="..\Compartido\Sql\DiagnosticoSql.cs" LinkBase="Compartido\Sql" />
+  </ItemGroup>
+
 </Project>

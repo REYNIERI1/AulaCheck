@@ -85,6 +85,50 @@ LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID(N'seguridad.Usuarios') AND c.
 LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id;
 GO
 
+-- Fase 4 (parte A): sello de seguridad y tabla de tokens revocados.
+-- Esperado: SelloSeguridad uniqueidentifier NOT NULL DEFAULT (newid()); TokensRevocados con Jti nvarchar(64)
+-- NOT NULL y RevocadoEnUtc DEFAULT (sysutcdatetime()). NULL en Tipo = la migración Fase4SesionesYRevocacion no está aplicada.
+PRINT N'== Sello de seguridad y TokensRevocados (Fase 4) ==';
+SELECT v.Tabla, v.Columna, TYPE_NAME(c.user_type_id) AS Tipo,
+       CASE WHEN TYPE_NAME(c.user_type_id) = N'nvarchar' THEN c.max_length / 2 END AS Longitud,
+       c.is_nullable AS Nulable, c.is_identity AS Identidad, dc.definition AS DefaultSql
+FROM (VALUES (N'seguridad.Usuarios', N'SelloSeguridad', 1),
+             (N'seguridad.TokensRevocados', N'Id', 2),
+             (N'seguridad.TokensRevocados', N'Jti', 3),
+             (N'seguridad.TokensRevocados', N'UsuarioId', 4),
+             (N'seguridad.TokensRevocados', N'ExpiraEnUtc', 5),
+             (N'seguridad.TokensRevocados', N'RevocadoEnUtc', 6)) v(Tabla, Columna, Orden)
+LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID(v.Tabla) AND c.name = v.Columna
+LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id
+ORDER BY v.Orden;
+
+-- Esperado: 4 filas presentes (Existe = 1); UX único sobre Jti; IX compuesto (UsuarioId, ExpiraEnUtc);
+-- IX sobre ExpiraEnUtc; FK hacia seguridad.Usuarios con NO_ACTION.
+PRINT N'== Índices y FK de seguridad.TokensRevocados (Fase 4) ==';
+SELECT v.Objeto, v.Esperado,
+       CASE WHEN i.name IS NOT NULL OR fk.name IS NOT NULL THEN 1 ELSE 0 END AS Existe,
+       i.is_unique AS EsUnico,
+       STUFF((SELECT N', ' + COL_NAME(ic.object_id, ic.column_id)
+              FROM sys.index_columns ic
+              WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 0
+              ORDER BY ic.key_ordinal
+              FOR XML PATH(N''), TYPE).value(N'.', N'nvarchar(max)'), 1, 2, N'') AS Columnas,
+       fk.delete_referential_action_desc AS AlBorrar
+FROM (VALUES (N'UX_TokensRevocados_Jti', N'UNIQUE (Jti)'),
+             (N'IX_TokensRevocados_UsuarioId_ExpiraEnUtc', N'(UsuarioId, ExpiraEnUtc)'),
+             (N'IX_TokensRevocados_ExpiraEnUtc', N'(ExpiraEnUtc)'),
+             (N'FK_TokensRevocados_Usuarios_UsuarioId', N'FK -> seguridad.Usuarios, NO_ACTION')) v(Objeto, Esperado)
+LEFT JOIN sys.indexes i ON i.object_id = OBJECT_ID(N'seguridad.TokensRevocados') AND i.name = v.Objeto
+LEFT JOIN sys.foreign_keys fk ON fk.parent_object_id = OBJECT_ID(N'seguridad.TokensRevocados') AND fk.name = v.Objeto;
+
+-- Esperado: Duplicados = 0 y Nulos = 0 (cada usuario existente recibió un NEWID() distinto).
+IF COL_LENGTH(N'seguridad.Usuarios', N'SelloSeguridad') IS NOT NULL
+    EXEC (N'SELECT COUNT(*) AS Usuarios, COUNT(DISTINCT SelloSeguridad) AS SellosDistintos,
+                 COUNT(*) - COUNT(DISTINCT SelloSeguridad) AS Duplicados,
+                 SUM(CASE WHEN SelloSeguridad IS NULL OR SelloSeguridad = ''00000000-0000-0000-0000-000000000000'' THEN 1 ELSE 0 END) AS Nulos
+          FROM seguridad.Usuarios;');
+GO
+
 PRINT N'== Índices (PK, UNIQUE, filtrados y no únicos) ==';
 SELECT OBJECT_SCHEMA_NAME(i.object_id) + N'.' + OBJECT_NAME(i.object_id) AS Tabla,
        i.name AS Indice, i.is_primary_key AS EsPK, i.is_unique AS EsUnico,

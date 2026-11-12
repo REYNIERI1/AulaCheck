@@ -32,6 +32,7 @@ public class Usuario : Entity
         Rol = Guard.Enum(rol, nameof(rol));
         Activo = true;
         CreadoEnUtc = creadoEnUtc;
+        SelloSeguridad = Guid.NewGuid();
     }
 
     /// <summary>Correo de acceso, único.</summary>
@@ -60,6 +61,15 @@ public class Usuario : Entity
 
     /// <summary>Momento (UTC) hasta el que la cuenta está bloqueada; <c>null</c> si no hay bloqueo.</summary>
     public DateTime? BloqueadoHastaUtc { get; private set; }
+
+    /// <summary>
+    /// Sello de seguridad. Se incluye en cada token (claim <c>sst</c>); al rotarlo, todos los tokens emitidos
+    /// con el sello anterior dejan de ser válidos ("cerrar todas las sesiones").
+    /// </summary>
+    public Guid SelloSeguridad { get; private set; }
+
+    /// <summary>Genera un sello de seguridad nuevo: invalida todos los tokens emitidos con el anterior.</summary>
+    public void RotarSelloSeguridad() => SelloSeguridad = Guid.NewGuid();
 
     /// <summary>Reemplaza el hash de la contraseña.</summary>
     public void CambiarPasswordHash(string passwordHash)

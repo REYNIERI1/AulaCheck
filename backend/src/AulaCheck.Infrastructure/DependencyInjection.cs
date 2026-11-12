@@ -33,9 +33,17 @@ public static class DependencyInjection
 
         // Repositorios y consultas (por petición, como el DbContext).
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<ISesionesRepository, SesionesRepository>();
         services.AddScoped<IPerfilesAcademicos, PerfilesAcademicos>();
         services.AddScoped<IConsultasUsuarios, ConsultasUsuarios>();
         services.AddScoped<IConsultasAcademicas, ConsultasAcademicas>();
+
+        // Gestión académica (Fase 4, parte B): repositorios y unidad de trabajo comparten el DbContext de la petición.
+        services.AddScoped<IUnidadDeTrabajo, UnidadDeTrabajo>();
+        services.AddScoped<IAsignaturasRepository, AsignaturasRepository>();
+        services.AddScoped<IEstudiantesRepository, EstudiantesRepository>();
+        services.AddScoped<IMatriculasRepository, MatriculasRepository>();
+        services.AddScoped<IConsultasDocentes, ConsultasDocentes>();
 
         return services;
     }

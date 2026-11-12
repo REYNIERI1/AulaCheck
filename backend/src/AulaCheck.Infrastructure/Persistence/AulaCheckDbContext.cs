@@ -21,6 +21,8 @@ public class AulaCheckDbContext : DbContext
     // Esquema seguridad
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
+    public DbSet<TokenRevocado> TokensRevocados => Set<TokenRevocado>();
+
     // Esquema academico
     public DbSet<Docente> Docentes => Set<Docente>();
 

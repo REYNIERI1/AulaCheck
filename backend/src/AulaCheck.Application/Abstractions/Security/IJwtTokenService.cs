@@ -24,7 +24,14 @@ public sealed record DatosToken(
     string NombreCompleto,
     RolUsuario Rol,
     int? DocenteId,
-    int? EstudianteId);
+    int? EstudianteId)
+{
+    /// <summary>
+    /// Claim <c>sst</c>: sello de seguridad actual del usuario. Es obligatorio; el emisor rechaza
+    /// <see cref="Guid.Empty"/> para no emitir tokens que nunca superarían la validación de sesión.
+    /// </summary>
+    public Guid SelloSeguridad { get; init; }
+}
 
 /// <summary>Token de acceso emitido.</summary>
 /// <param name="AccessToken">JWT compacto (no se debe registrar en logs).</param>

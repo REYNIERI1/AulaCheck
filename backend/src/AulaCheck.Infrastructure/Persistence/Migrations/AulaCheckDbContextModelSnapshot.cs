@@ -597,6 +597,46 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.TokenRevocado", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ExpiraEnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Jti")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("RevocadoEnUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id")
+                        .HasName("PK_TokensRevocados");
+
+                    b.HasIndex("ExpiraEnUtc")
+                        .HasDatabaseName("IX_TokensRevocados_ExpiraEnUtc");
+
+                    b.HasIndex("Jti")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TokensRevocados_Jti");
+
+                    b.HasIndex("UsuarioId", "ExpiraEnUtc")
+                        .HasDatabaseName("IX_TokensRevocados_UsuarioId_ExpiraEnUtc");
+
+                    b.ToTable("TokensRevocados", "seguridad");
+                });
+
             modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -640,6 +680,10 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("SelloSeguridad")
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
 
                     b.Property<DateTime?>("UltimoAccesoUtc")
                         .HasColumnType("datetime2");
@@ -820,6 +864,16 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ReunionesVirtuales_SesionesClase_SesionClaseId");
 
                     b.Navigation("SesionClase");
+                });
+
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.TokenRevocado", b =>
+                {
+                    b.HasOne("AulaCheck.Domain.Entities.Seguridad.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TokensRevocados_Usuarios_UsuarioId");
                 });
 
             modelBuilder.Entity("AulaCheck.Domain.Entities.Academico.Asignatura", b =>

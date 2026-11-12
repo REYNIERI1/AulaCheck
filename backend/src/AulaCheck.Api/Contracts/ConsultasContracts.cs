@@ -7,7 +7,20 @@ public sealed record UsuarioResponse(
     string NombreCompleto,
     string Rol,
     bool Activo,
-    DateTime? UltimoAccesoUtc);
+    DateTime? UltimoAccesoUtc)
+{
+    /// <summary>Representación segura para logs: correo y nombre enmascarados (criterio D-B1).</summary>
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(DatosEnmascarados.Numero(Id))
+            .Append(", Email = ").Append(DatosEnmascarados.Email(Email))
+            .Append(", NombreCompleto = ").Append(DatosEnmascarados.Texto(NombreCompleto))
+            .Append(", Rol = ").Append(Rol)
+            .Append(", Activo = ").Append(Activo ? "True" : "False")
+            .Append(", UltimoAccesoUtc = ").Append(DatosEnmascarados.Fecha(UltimoAccesoUtc));
+        return true;
+    }
+}
 
 /// <summary>Elemento de <c>GET /api/docentes/me/asignaturas</c>. <c>EstudiantesMatriculados</c> cuenta solo matrículas activas.</summary>
 public sealed record AsignaturaDocenteResponse(

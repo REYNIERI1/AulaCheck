@@ -1,5 +1,6 @@
 using AulaCheck.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
+using AulaCheck.Pruebas.Compartido.Sql;
 using Microsoft.EntityFrameworkCore;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
@@ -14,11 +15,11 @@ namespace AulaCheck.DatabaseTests.Infraestructura;
 public static class BaseDePruebas
 {
     public const string CadenaConexion =
-        "Server=.;Database=AulaCheckDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Application Name=AulaCheck.Tests";
+        "Server=.;Database=AulaCheckDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Connect Timeout=60;Application Name=AulaCheck.Tests";
 
     public const string NombreColeccion = "AulaCheckDB (transacciones con rollback)";
 
-    /// <summary>Las 13 tablas del modelo, con su esquema.</summary>
+    /// <summary>Las 14 tablas del modelo, con su esquema (13 + seguridad.TokensRevocados de la Fase 4).</summary>
     public static readonly string[] Tablas =
     [
         "seguridad.Usuarios",
@@ -34,6 +35,7 @@ public static class BaseDePruebas
         "integracion.ReunionesVirtuales",
         "integracion.EventosParticipante",
         "integracion.Sincronizaciones",
+        "seguridad.TokensRevocados",
     ];
 
     /// <summary>Aborta si la cadena no apunta exactamente a AulaCheckDB con autenticación de Windows.</summary>
@@ -50,14 +52,29 @@ public static class BaseDePruebas
     public static AulaCheckDbContext CrearContexto()
     {
         VerificarDestino();
+        // Tiempo de comando explícito y holgado + diagnóstico si se agota (fallo intermitente de la Fase 4B:
+        // SQL Server paginado a disco por presión de memoria respondía con retrasos de hasta ~90 s).
         var options = new DbContextOptionsBuilder<AulaCheckDbContext>()
-            .UseSqlServer(CadenaConexion)
+            .UseSqlServer(CadenaConexion, sql => sql.CommandTimeout(DiagnosticoSql.TiempoComandoSegundos))
+            .AddInterceptors(new DiagnosticoTiempoAgotadoInterceptor(CadenaConexion))
             .Options;
         return new AulaCheckDbContext(options);
     }
 
     /// <summary>Lee (solo lectura) el número de filas de cada tabla, con una conexión independiente.</summary>
     public static IReadOnlyDictionary<string, long> LeerConteos()
+    {
+        try
+        {
+            return LeerConteosSinDiagnostico();
+        }
+        catch (SqlException ex) when (DiagnosticoSql.EsTiempoAgotado(ex))
+        {
+            throw DiagnosticoSql.ConDiagnostico(ex, CadenaConexion);
+        }
+    }
+
+    private static Dictionary<string, long> LeerConteosSinDiagnostico()
     {
         VerificarDestino();
         var conteos = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -76,7 +93,7 @@ public static class BaseDePruebas
         {
             // Los nombres provienen de la lista fija de arriba (no de entrada externa).
 #pragma warning disable CA2100
-            using var command = new SqlCommand($"SELECT COUNT_BIG(*) FROM {tabla}", connection);
+            using var command = new SqlCommand($"SELECT COUNT_BIG(*) FROM {tabla}", connection) { CommandTimeout = DiagnosticoSql.TiempoComandoSegundos };
 #pragma warning restore CA2100
             conteos[tabla] = Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
         }

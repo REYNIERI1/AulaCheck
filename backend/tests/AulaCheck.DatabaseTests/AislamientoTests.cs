@@ -32,9 +32,10 @@ public sealed class AislamientoTests(AislamientoFixture fixture) : PruebaTransac
             ["integracion.ReunionesVirtuales"] = 1,
             ["integracion.EventosParticipante"] = 26,
             ["integracion.Sincronizaciones"] = 0,
+            ["seguridad.TokensRevocados"] = 0,
         };
 
-        Assert.Equal(13, _fixture.ConteosIniciales.Count);
+        Assert.Equal(14, _fixture.ConteosIniciales.Count);
         foreach (var (tabla, filas) in esperados)
         {
             Assert.True(filas == _fixture.ConteosIniciales[tabla], $"{tabla}: esperado {filas}, real {_fixture.ConteosIniciales[tabla]}");

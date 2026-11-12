@@ -178,7 +178,10 @@ public sealed partial class AuthService
         }
 
         return _tokens.CrearToken(new DatosToken(
-            usuario.Id, usuario.Email, usuario.NombreCompleto, usuario.Rol, docenteId, estudianteId));
+            usuario.Id, usuario.Email, usuario.NombreCompleto, usuario.Rol, docenteId, estudianteId)
+        {
+            SelloSeguridad = usuario.SelloSeguridad,
+        });
     }
 
     private string ObtenerHashFicticio()

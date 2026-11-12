@@ -1,5 +1,6 @@
 using AulaCheck.Api.OpenApi;
 using AulaCheck.Api.Security;
+using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
 using AulaCheck.Infrastructure;
 using AulaCheck.Integrations;
@@ -22,7 +23,8 @@ builder.Services.AddIntegrations(builder.Configuration);
 builder.Services.AddAulaCheckSecurity(builder.Configuration, builder.Environment);
 
 // API.
-builder.Services.AddControllers();
+// Errores 400 en español y sin mensajes internos de la deserialización JSON (D-B2).
+builder.Services.AddControllers().AddMensajesEnEspanol();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(options =>
 {
