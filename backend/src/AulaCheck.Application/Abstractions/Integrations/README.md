@@ -1,10 +1,13 @@
 # Abstracciones de integración
 
-Aquí vivirán las interfaces con las que la aplicación consume las fuentes de datos externas:
+Interfaces con las que la aplicación consume las fuentes de datos externas:
 
-- `ICanvasProvider`: cursos, estudiantes e inscripciones (hoy solo existe un **simulador** de Canvas).
-- `IMeetingEventSource`: eventos de reuniones, como entradas y salidas de participantes (hoy solo existe un **simulador** de Zoom).
+- `ICanvasProvider` (Fase 5): instantánea de cursos, estudiantes e inscripciones de un periodo, con los tipos
+  neutrales `InstantaneaCanvas`, `TotalesDeclarados`, `CursoExterno`, `EstudianteExterno` e `InscripcionExterna`.
+  Los errores de lectura o formato se notifican con `ProveedorExternoException`. Hoy la única implementación es un
+  **simulador** de Canvas (`SimulatedCanvasProvider`, proyecto `AulaCheck.Integrations`).
+- `IMeetingEventSource` (fase futura): eventos de reuniones, como entradas y salidas de participantes (hoy solo
+  existirá un **simulador** de Zoom).
 
-Todavía no están implementadas (fases futuras). Las implementaciones vivirán en `AulaCheck.Integrations`;
-el motor de asistencia y los casos de uso dependerán solo de estas interfaces, nunca de un simulador concreto.
-No existe ninguna integración real con Canvas ni con Zoom.
+El motor de sincronización (`Application/Integraciones`) y el de asistencia dependen solo de estas interfaces,
+nunca de un simulador concreto. No existe ninguna integración real con Canvas ni con Zoom.

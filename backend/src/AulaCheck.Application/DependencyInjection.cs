@@ -1,7 +1,9 @@
 using AulaCheck.Application.Academico;
 using AulaCheck.Application.Auth;
+using AulaCheck.Application.Integraciones;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace AulaCheck.Application;
 
@@ -24,6 +26,12 @@ public static class DependencyInjection
         services.AddScoped<AsignaturasService>();
         services.AddScoped<EstudiantesService>();
         services.AddScoped<MatriculasService>();
+
+        // Sincronización con Canvas (Fase 5). ICanvasProvider lo registra AddIntegrations (hoy, un simulador).
+        // Las opciones (Integrations:Canvas) las enlaza la API; aquí solo se registra su validador.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SincronizacionCanvasOptions>, SincronizacionCanvasOptionsValidator>());
+        services.AddScoped<SincronizacionCanvasService>();
+        services.AddScoped<ConsultaSincronizacionesService>();
 
         return services;
     }

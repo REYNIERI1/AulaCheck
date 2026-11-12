@@ -1,0 +1,12 @@
+{
+  "simulado": true,
+  "proveedor": "CanvasSimulator",
+  "periodo": "2026-III",
+  "generadoEnUtc": "2026-11-10T12:00:00Z",
+  "completo": true,
+  "totales": {
+    "cursos": 0,
+    "estudiantes": 0,
+    "inscripciones": 0
+  }
+}

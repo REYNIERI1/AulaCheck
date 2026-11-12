@@ -45,6 +45,13 @@ public static class DependencyInjection
         services.AddScoped<IMatriculasRepository, MatriculasRepository>();
         services.AddScoped<IConsultasDocentes, ConsultasDocentes>();
 
+        // Sincronización con Canvas (Fase 5): bitácora, lectura en bloque del estado local, aplicador del plan y
+        // transacción con sp_getapplock. Todos comparten el DbContext de la petición.
+        services.AddScoped<IBitacoraSincronizaciones, BitacoraSincronizaciones>();
+        services.AddScoped<ILectorEstadoLocalCanvas, LectorEstadoLocalCanvas>();
+        services.AddScoped<IAplicadorSincronizacionCanvas, AplicadorSincronizacionCanvas>();
+        services.AddScoped<IEjecucionExclusiva, EjecucionExclusivaSqlServer>();
+
         return services;
     }
 }

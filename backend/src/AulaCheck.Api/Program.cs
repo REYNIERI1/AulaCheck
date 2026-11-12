@@ -2,6 +2,7 @@ using AulaCheck.Api.OpenApi;
 using AulaCheck.Api.Security;
 using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
+using AulaCheck.Application.Integraciones;
 using AulaCheck.Infrastructure;
 using AulaCheck.Integrations;
 using Microsoft.Extensions.Configuration.Json;
@@ -18,6 +19,11 @@ AgregarConfiguracionLocal(builder);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddIntegrations(builder.Configuration);
+
+// Sincronización con Canvas (simulado): umbral de protección contra retiros masivos, validado al arrancar.
+builder.Services.AddOptions<SincronizacionCanvasOptions>()
+    .Bind(builder.Configuration.GetSection(SincronizacionCanvasOptions.SectionName))
+    .ValidateOnStart();
 
 // Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.
 builder.Services.AddAulaCheckSecurity(builder.Configuration, builder.Environment);

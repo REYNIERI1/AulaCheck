@@ -1,0 +1,47 @@
+[
+  {
+    "id": "SIM-CANVAS-COURSE-1001",
+    "course_code": "DEMO-PM1",
+    "name": "[DEMO] Programación Móvil I",
+    "section": "DEMO",
+    "term": "2026-III",
+    "teacher_email": "docente01@demo.aulacheck.test",
+    "workflow_state": "available"
+  },
+  {
+    "id": "SIM-CANVAS-COURSE-1002",
+    "course_code": "DEMO-BD1",
+    "name": "[DEMO] Bases de Datos I",
+    "section": "DEMO",
+    "term": "2026-III",
+    "teacher_email": "docente01@demo.aulacheck.test",
+    "workflow_state": "available"
+  },
+  {
+    "id": "SIM-CANVAS-COURSE-1003",
+    "course_code": "DEMO-RED",
+    "name": "[DEMO] Redes de Computadoras",
+    "section": "DEMO",
+    "term": "2026-III",
+    "teacher_email": "docente02@demo.aulacheck.test",
+    "workflow_state": "available"
+  },
+  {
+    "id": "SIM-CANVAS-COURSE-1004",
+    "course_code": "DEMO-IS1",
+    "name": "[DEMO] Ingeniería de Software I",
+    "section": "DEMO",
+    "term": "2026-III",
+    "teacher_email": "docente02@demo.aulacheck.test",
+    "workflow_state": "available"
+  },
+  {
+    "id": "SIM-CANVAS-COURSE-1005",
+    "course_code": "DEMO-SO1",
+    "name": "[DEMO] Sistemas Operativos I",
+    "section": "DEMO",
+    "term": "2026-III",
+    "teacher_email": "docente99@demo.aulacheck.test",
+    "workflow_state": "available"
+  }
+]

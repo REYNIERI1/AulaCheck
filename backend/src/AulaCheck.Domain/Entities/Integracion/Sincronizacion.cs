@@ -41,6 +41,21 @@ public class Sincronizacion : Entity
     /// <summary>Detalle libre (resumen o error).</summary>
     public string? Detalle { get; private set; }
 
+    /// <summary>
+    /// Registra o reemplaza el detalle mientras la sincronización sigue en curso (p. ej. el periodo solicitado, para
+    /// que la bitácora lo muestre antes de cerrarse).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Si la sincronización ya fue cerrada.</exception>
+    public void RegistrarDetalle(string? detalle)
+    {
+        if (Resultado != ResultadoSincronizacion.EnCurso)
+        {
+            throw new InvalidOperationException("La sincronización ya fue cerrada.");
+        }
+
+        Detalle = string.IsNullOrWhiteSpace(detalle) ? null : detalle.Trim();
+    }
+
     /// <summary>Cierra la sincronización como exitosa.</summary>
     public void CompletarExitosa(DateTime finUtc, string? detalle = null)
         => Completar(ResultadoSincronizacion.Exitosa, finUtc, detalle);

@@ -13,13 +13,17 @@ public sealed class IndiceFiltradoYReingresosTests(AislamientoFixture fixture) :
     [Fact]
     public void Estudiantes_DosSinUsuario_SePermiten()
     {
+        // Fase 5: los 5 estudiantes importados de 2026-III (si la base está sincronizada) tampoco tienen usuario.
+        var importados = DatosCanvasImportados.Detectar(Db) == EstadoDatosDemo.Sembrado ? 0 : DatosCanvasImportados.CuentasImportadas.Length;
+        Assert.Equal(2 + importados, Db.Estudiantes.Count(e => e.UsuarioId == null));
+
         Db.Estudiantes.Add(new Estudiante("QA-" + Unico(), "[QA] Sin usuario A", $"qa-{Unico()}@demo.aulacheck.test"));
         Db.Estudiantes.Add(new Estudiante("QA-" + Unico(), "[QA] Sin usuario B", $"qa-{Unico()}@demo.aulacheck.test"));
 
         Db.SaveChanges();
 
-        // Los 2 demo sin usuario (DEMO-0009, DEMO-0010) + los 2 nuevos.
-        Assert.Equal(4, Db.Estudiantes.Count(e => e.UsuarioId == null));
+        // Los 2 demo sin usuario (DEMO-0009, DEMO-0010) + los importados + los 2 nuevos: el índice filtrado admite varios NULL.
+        Assert.Equal(4 + importados, Db.Estudiantes.Count(e => e.UsuarioId == null));
     }
 
     [Fact]

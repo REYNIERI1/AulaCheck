@@ -17,23 +17,30 @@ public sealed class AislamientoTests(AislamientoFixture fixture) : PruebaTransac
     [Fact]
     public void LosConteosInicialesSonLosDeLosDatosDemo()
     {
+        // Fase 5: dos estados válidos. Con 2026-III sincronizado se suman exactamente los datos importados (1 asignatura,
+        // 5 estudiantes, 11 matrículas y sus 17 vínculos CanvasSimulator, verificados por Detectar) y la bitácora tiene al
+        // menos una ejecución (crece con cada sincronización real, así que se comprueba aparte).
+        var sincronizado = DatosCanvasImportados.Detectar(Db) == EstadoDatosDemo.Sincronizado2026III;
         var esperados = new Dictionary<string, long>
         {
             ["seguridad.Usuarios"] = 11,
             ["academico.Docentes"] = 2,
-            ["academico.Estudiantes"] = 10,
-            ["academico.Asignaturas"] = 3,
-            ["academico.Matriculas"] = 22,
+            ["academico.Estudiantes"] = sincronizado ? 15 : 10,
+            ["academico.Asignaturas"] = sincronizado ? 4 : 3,
+            ["academico.Matriculas"] = sincronizado ? 33 : 22,
             ["academico.SesionesClase"] = 2,
             ["academico.Participaciones"] = 12,
             ["academico.Asistencias"] = 0,
             ["academico.AjustesAsistencia"] = 0,
-            ["integracion.VinculosExternos"] = 13,
+            ["integracion.VinculosExternos"] = sincronizado ? 30 : 13,
             ["integracion.ReunionesVirtuales"] = 1,
             ["integracion.EventosParticipante"] = 26,
-            ["integracion.Sincronizaciones"] = 0,
             ["seguridad.TokensRevocados"] = 0,
         };
+
+        var bitacoras = _fixture.ConteosIniciales["integracion.Sincronizaciones"];
+        Assert.True(sincronizado ? bitacoras >= 1 : bitacoras == 0, $"integracion.Sincronizaciones: {bitacoras} filas (sincronizado: {sincronizado})");
+        Assert.Equal(bitacoras, Db.Sincronizaciones.LongCount(s => s.Proveedor == DatosCanvasImportados.Proveedor && s.Resultado != ResultadoSincronizacion.EnCurso));
 
         Assert.Equal(14, _fixture.ConteosIniciales.Count);
         foreach (var (tabla, filas) in esperados)

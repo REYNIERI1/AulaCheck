@@ -1,0 +1,107 @@
+[
+  {
+    "id": "SIM-CANVAS-USER-2001",
+    "sis_user_id": "DEMO-0001",
+    "name": "[DEMO] Ana Castillo Reyes",
+    "login_id": "estudiante01@demo.aulacheck.test",
+    "email": "estudiante01@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2002",
+    "sis_user_id": "DEMO-0002",
+    "name": "[DEMO] Bruno Díaz Flores",
+    "login_id": "estudiante02@demo.aulacheck.test",
+    "email": "estudiante02@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2003",
+    "sis_user_id": "DEMO-0003",
+    "name": "[DEMO] Carla Espinoza Mejía",
+    "login_id": "estudiante03@demo.aulacheck.test",
+    "email": "estudiante03@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2004",
+    "sis_user_id": "DEMO-0004",
+    "name": "[DEMO] Diego Fajardo López",
+    "login_id": "estudiante04@demo.aulacheck.test",
+    "email": "estudiante04@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2005",
+    "sis_user_id": "DEMO-0005",
+    "name": "[DEMO] Elena García Núñez",
+    "login_id": "estudiante05@demo.aulacheck.test",
+    "email": "estudiante05@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2006",
+    "sis_user_id": "DEMO-0006",
+    "name": "[DEMO] Fernando Hernández Cruz",
+    "login_id": "estudiante06@demo.aulacheck.test",
+    "email": "estudiante06@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2007",
+    "sis_user_id": "DEMO-0007",
+    "name": "[DEMO] Gabriela Ibarra Soto",
+    "login_id": "estudiante07@demo.aulacheck.test",
+    "email": "estudiante07@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2008",
+    "sis_user_id": "DEMO-0008",
+    "name": "[DEMO] Hugo Juárez Valle",
+    "login_id": "estudiante08@demo.aulacheck.test",
+    "email": "estudiante08@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2009",
+    "sis_user_id": "DEMO-0009",
+    "name": "[DEMO] Irene Lagos Pineda",
+    "login_id": "estudiante09@demo.aulacheck.test",
+    "email": "estudiante09@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-2010",
+    "sis_user_id": "DEMO-0010",
+    "name": "[DEMO] Jorge A. Martínez Ruiz",
+    "login_id": "estudiante10@demo.aulacheck.test",
+    "email": "estudiante10@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-3001",
+    "sis_user_id": "DEMO-1001",
+    "name": "[DEMO] Karla Navarro Ortiz",
+    "login_id": "estudiante11@demo.aulacheck.test",
+    "email": "estudiante11@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-3002",
+    "sis_user_id": "DEMO-1002",
+    "name": "[DEMO] Luis Ochoa Paredes",
+    "login_id": "estudiante12@demo.aulacheck.test",
+    "email": "estudiante12@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-3003",
+    "sis_user_id": "DEMO-1003",
+    "name": "[DEMO] María Quintero Ramos",
+    "login_id": "estudiante13@demo.aulacheck.test",
+    "email": "estudiante13@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-3004",
+    "sis_user_id": "DEMO-1004",
+    "name": "[DEMO] Néstor Salgado Torres",
+    "login_id": "estudiante14@demo.aulacheck.test",
+    "email": "estudiante14@demo.aulacheck.test"
+  },
+  {
+    "id": "SIM-CANVAS-USER-3005",
+    "sis_user_id": "DEMO-1005",
+    "name": "[DEMO] Olga Umaña Vargas",
+    "login_id": "estudiante15@demo.aulacheck.test",
+    "email": "estudiante15@demo.aulacheck.test"
+  }
+]

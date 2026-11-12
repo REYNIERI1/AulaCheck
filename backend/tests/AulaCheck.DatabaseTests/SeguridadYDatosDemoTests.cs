@@ -97,10 +97,21 @@ public sealed class SeguridadYDatosDemoTests(AislamientoFixture fixture) : Prueb
     [Fact]
     public void Estudiantes_SonDemoIdentificados()
     {
+        // Fase 5: se admiten dos estados, sembrado puro o con 2026-III sincronizado desde el simulador de Canvas.
+        var estado = DatosCanvasImportados.Detectar(Db);
         var estudiantes = Db.Estudiantes.AsNoTracking().ToList();
+        var sembrados = estudiantes.Where(e => DatosCanvasImportados.CuentasSembradas.Contains(e.NumeroCuenta)).ToList();
+        var importados = estudiantes.Except(sembrados).ToList();
 
-        Assert.Equal(10, estudiantes.Count);
-        Assert.Equal(2, estudiantes.Count(e => e.UsuarioId == null));
+        // Siembra: los 10 de siempre, 2 sin usuario.
+        Assert.Equal(10, sembrados.Count);
+        Assert.Equal(2, sembrados.Count(e => e.UsuarioId == null));
+
+        // Importados por la sincronización: ninguno o los 5 de 2026-III, sin usuario y vinculados a CanvasSimulator
+        // (Detectar ya verificó el vínculo de cada uno).
+        Assert.Equal(estado == EstadoDatosDemo.Sembrado ? 0 : 5, importados.Count);
+        Assert.All(importados, e => Assert.Null(e.UsuarioId));
+        Assert.Equal(sembrados.Count + importados.Count, estudiantes.Count);
         Assert.All(estudiantes, e =>
         {
             Assert.StartsWith(DemoDataSeeder.PrefijoDemo, e.NombreCompleto, StringComparison.Ordinal);

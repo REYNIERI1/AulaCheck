@@ -295,6 +295,109 @@ Cierra **todas** las sesiones del usuario: rota su `SelloSeguridad`, así que to
 | Escrituras de asignaturas, estudiantes y matrículas | 401 | 403 | 403 | ✅ |
 | `GET /api/estudiantes`, `GET /api/estudiantes/{id}` | 401 | 403 | 403 | ✅ |
 
+## Fase 5 – Simulador Canvas, adaptador y sincronización
+
+> **No existe ninguna conexión real con Canvas.** El único proveedor es `CanvasSimulator`, que lee archivos JSON ficticios. Una integración real futura (`CanvasApiProvider`) solo tendría que implementar el mismo puerto.
+
+### Puerto neutral (Application) – `ICanvasProvider`
+```csharp
+public interface ICanvasProvider
+{
+    string Proveedor { get; }   // "CanvasSimulator"
+    Task<InstantaneaCanvas> ObtenerInstantaneaAsync(string periodo, CancellationToken ct);
+}
+public sealed record InstantaneaCanvas(string Proveedor, string Periodo, DateTime GeneradaEnUtc, bool Completa,
+    TotalesDeclarados Totales, IReadOnlyList<CursoExterno> Cursos,
+    IReadOnlyList<EstudianteExterno> Estudiantes, IReadOnlyList<InscripcionExterna> Inscripciones);
+public sealed record TotalesDeclarados(int Cursos, int Estudiantes, int Inscripciones);
+public sealed record CursoExterno(string IdExterno, string Codigo, string Nombre, string Seccion, string Periodo, string EmailDocente);
+public sealed record EstudianteExterno(string IdExterno, string NumeroCuenta, string NombreCompleto, string EmailInstitucional);
+public sealed record InscripcionExterna(string IdExterno, string IdCursoExterno, string IdEstudianteExterno, bool Activa);
+```
+- **Errores de lectura o de formato:** el proveedor lanza `ProveedorExternoException`, con un mensaje sin rutas absolutas ni datos personales.
+- **Independencia:** el motor de sincronización solo conoce estos tipos neutrales. No conoce los nombres de campos de Canvas, los archivos ni el simulador. El formato tipo Canvas de los JSON es asunto exclusivo de `SimulatedCanvasProvider` (proyecto Integrations).
+
+### Endpoints (solo **Administrador**; anónimo → 401; otro rol → 403)
+| Método y ruta | Respuestas |
+|---|---|
+| `POST /api/integraciones/canvas/sincronizaciones` | **201** + `Location` + `SincronizacionDto`, siempre que la ejecución quede registrada, incluso con resultado `Fallida` · 400 (validación) · **409** si ya hay otra sincronización en curso (también queda registrada como `Fallida`) |
+| `GET /api/integraciones/canvas/sincronizaciones` | 200, paginado (`pagina`, `tamano`), de la más reciente a la más antigua |
+| `GET /api/integraciones/canvas/sincronizaciones/{id:int}` | 200 · 404 |
+
+- Cuerpo de `POST`: `{ "periodo": "2026-III" }` (obligatorio, hasta 20 caracteres).
+- `SincronizacionDto`: `{ id, proveedor, tipo: "Academica", periodo, inicioUtc, finUtc, resultado: "EnCurso"|"Exitosa"|"Fallida", resumen: { cursos: {creados, vinculados, sinCambios, omitidos}, estudiantes: {creados, vinculados, sinCambios, omitidos}, matriculas: {creadas, reactivadas, retiradas, sinCambios, omitidas} }, errores: [ { codigo, entidad, idExterno, detalle } ], advertencias: [ ... ] }`. El resumen se guarda como JSON en `integracion.Sincronizaciones.Detalle`.
+- Los `errores` y `advertencias` nunca incluyen correos ni números de cuenta en claro: solo el `idExterno` del simulador y textos genéricos.
+
+### Reglas de sincronización (decisiones aprobadas por el usuario)
+1. **Solo el Administrador** ejecuta la sincronización.
+2. **Cursos → Asignaturas:**
+   - Búsqueda: primero el vínculo (`CanvasSimulator`, `Asignatura`, `IdExterno`); si no hay, la clave única (`Codigo`, `Seccion`, `Periodo`). Si se encuentra por la clave, se **vincula**.
+   - Si no existe: se crea, solo si `EmailDocente` coincide con el correo de un **Docente existente**. Si no coincide, el curso y sus inscripciones se **omiten** con el error `DOCENTE_NO_ENCONTRADO`. Nunca se crean docentes ni cuentas.
+3. **Estudiantes:**
+   - Búsqueda: primero el vínculo; si no hay, `NumeroCuenta` y luego `EmailInstitucional`.
+     - Si coincide **un solo** estudiante, se **vincula** sin modificar sus datos.
+     - Si el número de cuenta y el correo apuntan a estudiantes **distintos**, se omite con el error `CONFLICTO_IDENTIDAD`.
+   - Si no existe: se crea el estudiante, activo y sin usuario, con su vínculo.
+4. **Nunca se sobrescriben datos académicos existentes** (asignaturas ni estudiantes, vinculados o creados antes). Las diferencias con el origen se informan como `advertencias` (`DIFERENCIA_DATOS`), sin aplicarse.
+5. **Matrículas:**
+   - Inscripción activa:
+     - si no hay matrícula, se crea `Activa` y se registra un vínculo `Matricula`, que la marca como **administrada por la sincronización**;
+     - si hay una `Retirada` **administrada**, se reactiva;
+     - si hay una `Retirada` creada a mano, no se toca (advertencia);
+     - si ya está `Activa`, sin cambios. No se "adopta" una matrícula manual.
+   - Si el estudiante o la asignatura están inactivos localmente, se omite (`ENTIDAD_INACTIVA`).
+   - Inscripción inactiva, o ausente en un curso presente en la instantánea: se marca `Retirada` **solo si la matrícula es administrada**. Las matrículas manuales nunca se retiran.
+6. **Protección contra retiros masivos o datos incompletos:**
+   - **Se aborta toda la sincronización**, con resultado `Fallida` y **ningún cambio**, si:
+     - falla la lectura o el formato;
+     - `Completa = false`;
+     - los totales declarados no coinciden con los recibidos;
+     - el `Periodo` de la instantánea no coincide con el solicitado;
+     - no hay cursos;
+     - hay identificadores externos duplicados;
+     - una inscripción apunta a un curso o estudiante inexistente en la instantánea.
+   - Los cursos que **no aparecen** en la instantánea no sufren ningún retiro.
+   - **Umbral por curso:** si los retiros de un curso superan el **50 %** de sus matrículas administradas activas **y** son más de 2, se cancelan los retiros de ese curso (advertencia `RETIRO_MASIVO_BLOQUEADO`) y se aplica el resto. El umbral se configura en `Integrations:Canvas:UmbralRetiroPorcentaje` y `UmbralRetiroMinimo`.
+7. **Transacción y concurrencia:**
+   - Se registra la bitácora `EnCurso` (confirmada).
+   - Todos los cambios académicos van en **una sola transacción**: o se aplica todo o nada.
+   - Exclusión mutua con `sp_getapplock` (recurso `AulaCheck:CanvasSync`, modo exclusivo, sin espera): una segunda ejecución simultánea responde **409** y queda registrada como `Fallida`.
+   - Si ocurre un error inesperado o una violación de unicidad por una edición manual simultánea, se revierte todo, el resultado es `Fallida` y el error queda en `errores`.
+   - Una bitácora que siga `EnCurso` cuando se obtiene el bloqueo se considera **interrumpida** y se marca `Fallida`.
+8. **Idempotencia:** una segunda ejecución con la misma instantánea no produce creaciones, vinculaciones, reactivaciones ni retiros: todo `sinCambios`. Los datos académicos quedan idénticos.
+9. **Resultado `Exitosa`:** se aplicó la transacción, aunque haya `errores` u `omitidos` de elementos individuales. Sin migración, los únicos valores son `EnCurso`, `Exitosa` y `Fallida`.
+
+### Precisiones de la Fase 5 (revisadas después de la implementación)
+- **`Detalle` de la bitácora:** JSON `{ periodo, resumen, errores, advertencias }`. El periodo se registra desde el estado `EnCurso`.
+- **Cierre `Exitosa`:** se registra **dentro** de la misma transacción de los cambios, justo antes del commit. Nunca queda una ejecución aplicada como `EnCurso`.
+- **Abortos adicionales de la instantánea** (`Fallida` sin cambios):
+  - datos que no cumplen las longitudes o el formato del dominio (`DATOS_INVALIDOS`);
+  - claves naturales duplicadas dentro de la instantánea (`CLAVE_DUPLICADA`);
+  - un curso con un periodo distinto al solicitado.
+- **Códigos:**
+  - Por elemento: `DOCENTE_NO_ENCONTRADO`, `CONFLICTO_IDENTIDAD`, `ENTIDAD_INACTIVA`, `VINCULO_EXISTENTE`, `VINCULO_INVALIDO`; advertencias `DIFERENCIA_DATOS`, `MATRICULA_MANUAL_RETIRADA`, `RETIRO_MASIVO_BLOQUEADO`.
+  - De aborto: `LECTURA_FALLIDA`, `INSTANTANEA_INCOMPLETA`, `TOTALES_NO_COINCIDEN`, `PERIODO_NO_COINCIDE`, `SIN_CURSOS`, `ID_EXTERNO_DUPLICADO`, `CLAVE_DUPLICADA`, `REFERENCIA_INEXISTENTE`, `DATOS_INVALIDOS`, `INSTANTANEA_INVALIDA`.
+  - De ejecución: `SINCRONIZACION_EN_CURSO` (409), `INTERRUMPIDA`, `CONFLICTO_CONCURRENTE`, `ERROR_INESPERADO`, `CANCELADA`.
+  - `entidad` toma los valores Curso, Estudiante, Inscripcion, Instantanea o Sincronizacion.
+- **Conteo de matrículas:**
+  - Cuentan en `sinCambios`: una inscripción inactiva sin matrícula, con matrícula ya retirada o con matrícula manual, y una matrícula ya activa aunque la entidad esté inactiva.
+  - Cuentan en `omitidas`: una matrícula manual retirada con inscripción activa, los retiros cancelados por el umbral, y las inscripciones de cursos o estudiantes omitidos.
+- **Umbral de retiro:** se bloquea si `retiros > UmbralRetiroMinimo` **y** `retiros × 100 > matrículasAdministradasActivas × UmbralRetiroPorcentaje`. Los estudiantes locales que podrían corresponder a uno omitido por conflicto quedan protegidos y nunca se retiran.
+- **Docentes:** se emparejan por el correo de su usuario (sin distinguir mayúsculas, según la intercalación de la base).
+- **GET:** solo devuelve ejecuciones de tipo `Academica`, ordenadas por `InicioUtc` y luego por `Id`, de la más reciente a la más antigua.
+- **Momento de la validación:** la instantánea se lee y se valida **antes** de pedir el bloqueo. Si otra ejecución marcó esta como interrumpida antes de obtener el bloqueo, esta responde 409 sin aplicar nada.
+- **Formato del periodo:** la API solo exige que sea obligatorio y de hasta 20 caracteres (400 si no se cumple). Si el simulador rechaza el formato (solo admite letras, dígitos y guiones, para impedir la navegación de rutas), la ejecución queda registrada: **201** `Fallida` con `LECTURA_FALLIDA` y sin rutas en el detalle.
+- **Cierre condicional de la bitácora:** se cierra con `UPDATE … WHERE Resultado = 'EnCurso'`, así que un cierre nunca pisa a otro. Si el cierre `Exitosa` no afecta a la fila (otra petición ya la cerró), la transacción completa se revierte y la respuesta es 409. Si el bloqueo se obtuvo pero el resultado quedó vacío (reintento después de un commit ya hecho), se relee la bitácora: `Exitosa` → 201 con ese detalle; `Fallida` → 409.
+- **Errores de guardado:** una violación de clave foránea durante la aplicación se registra como `CONFLICTO_CONCURRENTE`; una violación de restricción CHECK, como `ERROR_INESPERADO`. En ningún caso se exponen nombres de restricciones ni valores.
+- **Vínculos huérfanos:** la API no permite borrar entidades con vínculo externo (409). Si se borran por SQL, la sincronización da `VINCULO_INVALIDO` de forma permanente. La recuperación es manual: [docs/integracion/canvas-vinculos-huerfanos.md](integracion/canvas-vinculos-huerfanos.md).
+
+### Datos del simulador (`simulators/data/canvas/`)
+- JSON con formato **tipo Canvas** (cursos, usuarios, inscripciones y un `manifest.json` con `simulado: true`, `completo` y `totales`). Son **ficticios**.
+- Incluyen los 3 cursos y 10 estudiantes demo, con los mismos `SIM-CANVAS-COURSE-100x` / `SIM-CANVAS-USER-200x` de los vínculos existentes, así que se **reconocen** sin duplicarse.
+- Incluyen además algunos estudiantes e inscripciones nuevos: nombre `[DEMO] `, correo `@demo.aulacheck.test` y número de cuenta `DEMO-1xxx`.
+- La ruta de los datos es configurable (`Integrations:Canvas:RutaDatos`), relativa a la raíz del contenido.
+- **Sin cambios de esquema:** se usan `integracion.VinculosExternos` (TipoEntidad `Asignatura`/`Estudiante`/`Matricula`) e `integracion.Sincronizaciones`, que ya existen.
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.
