@@ -2,6 +2,7 @@ using AulaCheck.Application.Academico;
 using AulaCheck.Application.Asistencia;
 using AulaCheck.Application.Auth;
 using AulaCheck.Application.Integraciones;
+using AulaCheck.Application.Reportes;
 using AulaCheck.Application.Sesiones;
 using AulaCheck.Application.Zoom;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +52,10 @@ public static class DependencyInjection
         // registra su validador.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AsistenciaOptions>, AsistenciaOptionsValidator>());
         services.AddScoped<AsistenciaService>();
+
+        // Reportes, historial y exportación CSV (Fase 9, solo lectura). Las opciones (Reportes) las enlaza la API.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ReportesOptions>, ReportesOptionsValidator>());
+        services.AddScoped<ReportesService>();
 
         return services;
     }

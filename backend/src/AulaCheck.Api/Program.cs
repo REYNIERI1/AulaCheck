@@ -4,6 +4,7 @@ using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
 using AulaCheck.Application.Asistencia;
 using AulaCheck.Application.Integraciones;
+using AulaCheck.Application.Reportes;
 using AulaCheck.Application.Sesiones;
 using AulaCheck.Application.Zoom;
 using AulaCheck.Infrastructure;
@@ -41,6 +42,11 @@ builder.Services.AddOptions<ZoomOptions>()
 // Motor de asistencia (Fase 8): duración mínima de una sesión antes de exigir confirmación, validada al arrancar.
 builder.Services.AddOptions<AsistenciaOptions>()
     .Bind(builder.Configuration.GetSection(AsistenciaOptions.SectionName))
+    .ValidateOnStart();
+
+// Reportes (Fase 9): umbral de riesgo, validado al arrancar.
+builder.Services.AddOptions<ReportesOptions>()
+    .Bind(builder.Configuration.GetSection(ReportesOptions.SectionName))
     .ValidateOnStart();
 
 // Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.

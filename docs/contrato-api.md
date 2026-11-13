@@ -883,6 +883,75 @@ public sealed record ParametrosGeneracion(int Semilla, int Participantes, int Po
 - Vincular participantes con la sesión ya `Procesada` (P-14).
 - Reportes y CSV (Fase 9).
 
+## Fase 9 – Reportes, historial y exportación CSV
+
+> Solo lectura. Los reportes se calculan a partir de `academico.Asistencias` de sesiones **`Procesada`**. Las sesiones sin procesar no cuentan. No hay migraciones.
+
+### Reglas
+- **Base de cálculo:** las filas de `Asistencias` de las sesiones `Procesada` de la asignatura dentro del rango `?desde=&?hasta=` (instantes UTC, sobre `InicioRealUtc`, `desde ≤ inicio < hasta`).
+  - Sin rango, se toman todas.
+  - Rango máximo: 366 días (400 si se supera); `desde > hasta` → 400.
+- **Indicadores por estudiante:**
+  - `sesiones` (filas), `presentes`, `tardes`, `ausentes` y `justificados`;
+  - `porcentajeAsistencia = (presentes + tardes) / sesiones × 100`;
+  - `porcentajeAsistenciaConJustificados = (presentes + tardes + justificados) / sesiones × 100`;
+  - `promedioConexion` = media de `PorcentajeConexion`;
+  - `minutosConectados` = suma.
+  - Todas las cifras con 2 decimales fijos, como en la Fase 8. Con 0 sesiones, los porcentajes son 0.
+- **Riesgo:** `enRiesgo = sesiones > 0 && porcentajeAsistencia < Reportes:UmbralRiesgoPorcentaje` (80 por defecto, validado al arrancar). Es un indicador informativo para el dashboard.
+- **Estudiantes incluidos:** los que tienen al menos una fila en el rango, aunque hoy tengan la matrícula retirada (el historial no se pierde). Se indica `matriculaActiva`.
+- **Orden:** `NumeroCuenta` para los estudiantes; `InicioRealUtc` para las sesiones.
+
+### CSV
+- **Formato:** RFC 4180, UTF-8 **con BOM** (para Excel), separador `,`, punto decimal, fin de línea CRLF y la primera fila con encabezados en español.
+  - Los textos se escapan siempre: un valor con `,`, `"` o un salto de línea va entre comillas, con las comillas duplicadas.
+- **Protección contra la inyección de fórmulas:** si un texto empieza por `=`, `+`, `-`, `@`, tabulador o retorno de carro, se le antepone `'`.
+- **Respuesta:** `Content-Type: text/csv; charset=utf-8` y `Content-Disposition: attachment; filename="..."`, con un nombre ASCII sin datos personales, por ejemplo `asistencia-sesion-{id}-{yyyyMMdd}.csv` o `asistencia-asignatura-{id}.csv`.
+- **Límite:** 10 000 filas; si se supera → 422 `LIMITE_EXPORTACION` (hay que acotar el rango).
+- **Fechas:** UTC en ISO 8601 (`2026-11-09T14:00:00Z`).
+- **Logs:** se registra quién exportó qué (Id de usuario, recurso y cantidad de filas), sin el contenido.
+
+### Endpoints
+| Método y ruta | Roles | Respuesta |
+|---|---|---|
+| `GET /api/asignaturas/{id}/reportes/asistencia` | Administrador · Docente (dueño) | 200 `ReporteAsignaturaDto` · 400 · 404 |
+| `GET /api/asignaturas/{id}/reportes/asistencia.csv` | Administrador · Docente (dueño) | 200 CSV (una fila por estudiante) · 400 · 404 · 422 |
+| `GET /api/sesiones/{id}/asistencia.csv` | Administrador · Docente (dueño) | 200 CSV (una fila por estudiante, con la explicación) · 404 · 422 `SESION_NO_PROCESADA` |
+| `GET /api/estudiantes/{id}/historial-asistencia` | Administrador · Docente (solo las sesiones de **sus** asignaturas; si el estudiante no tiene filas en ellas → 404) | 200 `HistorialEstudianteDto` · 400 · 404 |
+| `GET /api/estudiantes/{id}/historial-asistencia.csv` | Igual que el anterior | 200 CSV · 400 · 404 · 422 |
+| `GET /api/estudiantes/me/resumen-asistencia` | **Estudiante** | 200 `[ResumenAsignaturaEstudianteDto]` (sus asignaturas, con indicadores) |
+
+- **Filtros:** `?desde=&hasta=` en todos; `?asignaturaId=` en el historial.
+- **Accesos:**
+  - el Estudiante recibe 403 en todos menos `me/resumen-asistencia` (y su `me/asistencias` de la Fase 8);
+  - un Docente sobre una asignatura o sesión ajena → 404;
+  - anónimo → 401.
+- **DTO:**
+  - `ReporteAsignaturaDto = { asignatura: { id, codigo, nombre, seccion, periodo }, desde|null, hasta|null, umbralRiesgo, sesiones: [{ sesionId, titulo, inicioRealUtc, total, presentes, tardes, ausentes, justificados, porcentajeAsistencia }], estudiantes: [IndicadoresEstudianteDto], totales: { sesiones, registros, presentes, tardes, ausentes, justificados, porcentajeAsistencia, estudiantesEnRiesgo } }`
+  - `IndicadoresEstudianteDto = { estudianteId, numeroCuenta, nombreCompleto, matriculaActiva, sesiones, presentes, tardes, ausentes, justificados, porcentajeAsistencia, porcentajeAsistenciaConJustificados, promedioConexion, minutosConectados, enRiesgo }`
+  - `HistorialEstudianteDto = { estudiante: { id, numeroCuenta, nombreCompleto }, porAsignatura: [{ asignatura, indicadores }], registros: [{ sesionId, asignaturaId, titulo, inicioRealUtc, estado, porcentajeConexion, minutosConectado, esAjusteManual, explicacion }] }`
+  - `ResumenAsignaturaEstudianteDto = { asignatura: { id, codigo, nombre }, sesiones, presentes, tardes, ausentes, justificados, porcentajeAsistencia, porcentajeAsistenciaConJustificados, enRiesgo }`
+- **Contenido de los CSV:**
+  - **Asignatura:** `NumeroCuenta, NombreCompleto, MatriculaActiva, Sesiones, Presentes, Tardes, Ausentes, Justificados, PorcentajeAsistencia, PorcentajeConJustificados, PromedioConexion, MinutosConectados, EnRiesgo`.
+  - **Sesión:** `NumeroCuenta, NombreCompleto, Estado, PrimeraEntradaUtc, UltimaSalidaUtc, MinutosConectado, PorcentajeConexion, Reconexiones, AjusteManual, Explicacion`.
+  - **Historial:** `Asignatura, Sesion, InicioRealUtc, Estado, PorcentajeConexion, MinutosConectado, AjusteManual, Explicacion`.
+  - Los CSV **no** incluyen correos ni los motivos de los ajustes.
+
+### Precisiones de la Fase 9 (revisadas después de la implementación)
+- **Rango:** el máximo de 366 días se aplica solo cuando llegan `desde` y `hasta`. Con un solo límite no hay tope (el CSV sigue limitado a 10 000 filas).
+- **Riesgo:** se compara el porcentaje ya redondeado, de forma estricta; 80,00 % **no** está en riesgo.
+- **Historial:**
+  - un Docente recibe 404 si el estudiante no existe o no tiene filas en sus asignaturas (también con un `asignaturaId` ajeno); el Administrador recibe 200 vacío si no hay filas;
+  - `porAsignatura[].indicadores` agrega `matriculaActiva`.
+- **`me/resumen-asistencia`:** las asignaturas con matrícula Activa (aunque tengan 0 sesiones) más las que tengan filas; orden por código. Sin ficha de estudiante → `[]`.
+- **CSV:** los textos van siempre entre comillas; los números sin comillas, con 2 decimales en los `decimal`; los booleanos `true`/`false`; los nulos como campo vacío. En el historial, `Asignatura` es el código y `Sesion` el título.
+- **Nombres de archivo:** `asistencia-asignatura-{id}.csv`, `asistencia-sesion-{id}-{yyyyMMdd}.csv` (fecha del inicio real) e `historial-asistencia-estudiante-{id}.csv`.
+
+### Fuera de alcance (Fase 9)
+- PDF y gráficos: el dashboard es de la Fase 11.
+- Reportes programados o por correo.
+- Reportes de varias asignaturas a la vez para el Administrador (P-15).
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.

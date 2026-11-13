@@ -17,4 +17,6 @@ Lo mantiene el arquitecto. Reúne decisiones abiertas, limitaciones conocidas y 
 | P-11 | Fase 7 → 8 | Eventos que llegan con la asistencia ya procesada: se rechazarán (`ASISTENCIA_PROCESADA`) y necesitarán un reproceso explícito | Diseño, implementación en la Fase 8 | Abierto |
 | P-13 | Fase 8 | Revertir un ajuste manual de asistencia al cálculo automático | Funcionalidad | Abierto |
 | P-14 | Fase 8 | Vincular participantes no identificados con la sesión ya `Procesada` (hoy hay que hacerlo antes de procesar) | Funcionalidad | Abierto |
+| P-15 | Fase 9 | Reportes consolidados de varias asignaturas o por periodo para el Administrador; exportación a PDF | Funcionalidad | Abierto |
+| P-16 | Fase 9 | Confirmar las decisiones de la Fase 9 tomadas en ausencia del usuario (`docs/revision-usuario.md`) | Decisión del usuario | Abierto |
 | P-12 | Fase 7 | Webhook real de Zoom (firma, verificación de URL); hoy la ingesta genérica es solo para el Administrador con JWT | Integración futura | Abierto |

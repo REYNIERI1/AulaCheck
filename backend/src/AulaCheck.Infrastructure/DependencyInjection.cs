@@ -63,6 +63,9 @@ public static class DependencyInjection
         // Motor de asistencia y ajustes manuales (Fase 8): comparte el DbContext de la petición.
         services.AddScoped<IAsistenciasRepository, AsistenciasRepository>();
 
+        // Reportes (Fase 9, solo lectura).
+        services.AddScoped<IReportesRepository, ReportesRepository>();
+
         return services;
     }
 }

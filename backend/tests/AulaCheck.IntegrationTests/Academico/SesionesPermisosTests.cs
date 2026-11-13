@@ -41,6 +41,10 @@ public sealed class SesionesSinBaseApiFactory : FakeApiFactory
         // Fase 8: la asistencia tampoco toca la base.
         services.RemoveAll<IAsistenciasRepository>();
         services.AddScoped(_ => SinBase.Crear<IAsistenciasRepository>());
+
+        // Fase 9: los reportes tampoco tocan la base.
+        services.RemoveAll<IReportesRepository>();
+        services.AddScoped(_ => SinBase.Crear<IReportesRepository>());
     }
 }
 
