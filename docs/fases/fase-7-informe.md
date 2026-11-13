@@ -138,7 +138,7 @@ API real en el puerto 5250, que estaba libre (comprobado antes del arranque). **
   - Android Studio tampoco está en ejecución.
   - `adb` sigue activo desde las 21:05; el proceso que lo inició ya terminó.
   - Ningún script, salida ni temporal del proyecto contiene comandos de `adb`, `emulator`, `avdmanager` ni `qemu`, y el hook del proyecto los bloquea.
-  - Todo indica que el emulador se cerró junto con Android Studio, fuera de AulaCheck. Coincide además con el aumento de la memoria libre a ~2,6 GB. **Pendiente de confirmación del usuario.** No se volvió a iniciar, conforme a la política.
+  - **El usuario confirmó que cerró él mismo Android Studio y el emulador.** El cambio no lo causó AulaCheck. Coincide además con el aumento de la memoria libre a ~2,6 GB. No se volvió a iniciar, conforme a la política.
 - No quedan procesos de AulaCheck en ejecución, el puerto 5250 está libre y no hay secretos versionables.
 - **Incidencias:** dos agentes se cortaron por el límite de uso; se reanudaron, y la ejecución de pruebas que quedó en curso terminó sola.
 
