@@ -51,6 +51,8 @@ public class AulaCheckDbContext : DbContext
 
     public DbSet<Sincronizacion> Sincronizaciones => Set<Sincronizacion>();
 
+    public DbSet<VinculoParticipante> VinculosParticipante => Set<VinculoParticipante>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -62,6 +62,9 @@ internal static class Listados
 /// </summary>
 internal sealed class UnidadDeTrabajo(AulaCheckDbContext db) : IUnidadDeTrabajo
 {
+    /// <summary>Índice único global de <c>integracion.EventosParticipante.ClaveIdempotencia</c>.</summary>
+    internal const string IndiceClaveIdempotencia = "UX_EventosParticipante_ClaveIdempotencia";
+
     /// <inheritdoc />
     public async Task<ResultadoGuardado> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
@@ -76,11 +79,15 @@ internal sealed class UnidadDeTrabajo(AulaCheckDbContext db) : IUnidadDeTrabajo
             db.ChangeTracker.Clear();
             return ResultadoGuardado.RegistroInexistente;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql)
         {
-            // Índice o restricción única: una petición simultánea pasó la misma comprobación previa.
+            // Índice o restricción única: una petición simultánea pasó la misma comprobación previa. La clave de
+            // idempotencia de los eventos (D7-1) es única en toda la tabla y se distingue por el nombre del índice,
+            // que SQL Server incluye en el mensaje (no se expone ni se registra el mensaje).
             db.ChangeTracker.Clear();
-            return ResultadoGuardado.Duplicado;
+            return sql.Message.Contains(IndiceClaveIdempotencia, StringComparison.OrdinalIgnoreCase)
+                ? ResultadoGuardado.ClaveIdempotenciaDuplicada
+                : ResultadoGuardado.Duplicado;
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {

@@ -127,7 +127,7 @@ public sealed class SesionesFase6Tests(AislamientoFixture fixture) : PruebaTrans
             [
                 "Asignaturas.PorcentajeMinimoPredeterminado|decimal|5|0",
                 "Asignaturas.ToleranciaMinutosPredeterminada|int|4|0",
-                "AuditoriaSesiones.Accion|nvarchar|40|0",
+                "AuditoriaSesiones.Accion|nvarchar|60|0", // Fase 7: nvarchar(30) por ParticipanteVinculado
                 "AuditoriaSesiones.Detalle|nvarchar|8000|1",
                 "AuditoriaSesiones.FechaUtc|datetime2|8|0",
                 "AuditoriaSesiones.Id|bigint|8|0",

@@ -1,0 +1,28 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "reconexiones",
+  "descripcion": "Datos simulados. Salidas y reingresos: dos reconexiones, un ingreso repetido, un segundo dispositivo del mismo estudiante y una salida y reingreso en el mismo instante.",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 1 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 5 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 10 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 10 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 20 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 22 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 30 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 40 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0203", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 45 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 50 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 51 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0203", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 60 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 90 } }
+  ]
+}

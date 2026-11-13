@@ -33,6 +33,10 @@ public sealed class SesionesSinBaseApiFactory : FakeApiFactory
         services.AddScoped(_ => SinBase.Crear<ISesionesClaseRepository>());
         services.AddScoped(_ => SinBase.Crear<IAuditoriaSesionesRepository>());
         services.AddScoped(_ => SinBase.Crear<IEjecucionSerializada>());
+
+        // Fase 7: la ingesta de Zoom tampoco toca la base.
+        services.RemoveAll<IIngestaZoomRepository>();
+        services.AddScoped(_ => SinBase.Crear<IIngestaZoomRepository>());
     }
 }
 

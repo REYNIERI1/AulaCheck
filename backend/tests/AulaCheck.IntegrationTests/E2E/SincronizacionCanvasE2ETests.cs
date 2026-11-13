@@ -566,10 +566,15 @@ public sealed class SincronizacionCanvasE2ETests(AulaCheckDbE2EFixture fixture, 
             Assert.Equal(1, violacion.Disparos);
             Assert.Equal("Fallida", s.GetProperty("resultado").GetString());
             Assert.Equal(new[] { codigo + ":" }, CanvasE2E.Codigos(s, "errores"));
-            foreach (var prohibido in new[] { "CK_", "FK_", "547", "Matriculas", "2000000000" })
+            foreach (var prohibido in new[] { "CK_", "FK_", "Matriculas", "2000000000" })
             {
                 Assert.DoesNotContain(prohibido, texto, StringComparison.Ordinal);
             }
+
+            // Fase 7 (corrección de una prueba intermitente): "547" se busca como número de error, no dentro de las
+            // fracciones de segundo de los instantes ni dentro de otros números (p. ej. "…20.9315472Z").
+            var sinInstantes = System.Text.RegularExpressions.Regex.Replace(texto, "\"\\d{4}-\\d{2}-\\d{2}T[^\"]*\"", "\"\"");
+            Assert.DoesNotMatch("(?<![0-9])547(?![0-9])", sinInstantes);
 
             var servicio = f.Logs.Entradas.Where(l => l.Categoria.EndsWith("SincronizacionCanvasService", StringComparison.Ordinal)).ToList();
             Assert.Contains(servicio, l => l.EventoId == (tipo == TipoViolacion.ClaveForanea ? 3005 : 3006));

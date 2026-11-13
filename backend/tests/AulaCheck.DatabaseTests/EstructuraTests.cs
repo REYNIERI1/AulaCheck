@@ -28,7 +28,7 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     }
 
     [Fact]
-    public void ExistenLas15TablasEnSusEsquemas()
+    public void ExistenLas16TablasEnSusEsquemas()
     {
         var tablas = Db.Database
             .SqlQueryRaw<string>(
@@ -36,7 +36,7 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
                 "WHERE s.name IN ('seguridad', 'academico', 'integracion')")
             .ToList();
 
-        Assert.Equal(15, tablas.Count); // Fase 4: + seguridad.TokensRevocados; Fase 6: + academico.AuditoriaSesiones
+        Assert.Equal(16, tablas.Count); // Fase 4: + TokensRevocados; Fase 6: + AuditoriaSesiones; Fase 7: + VinculosParticipante
         Assert.Equal(BaseDePruebas.Tablas.Order(StringComparer.Ordinal), tablas.Order(StringComparer.Ordinal));
     }
 
@@ -45,11 +45,12 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     {
         var aplicadas = Db.Database.GetAppliedMigrations().ToList();
 
-        Assert.Equal(4, aplicadas.Count);
+        Assert.Equal(5, aplicadas.Count);
         Assert.EndsWith("_InicialAulaCheck", aplicadas[0], StringComparison.Ordinal);
         Assert.EndsWith("_Fase3SeguridadYRoles", aplicadas[1], StringComparison.Ordinal);
         Assert.EndsWith("_Fase4SesionesYRevocacion", aplicadas[2], StringComparison.Ordinal);
         Assert.EndsWith("_Fase6SesionesYAuditoria", aplicadas[3], StringComparison.Ordinal);
+        Assert.EndsWith("_Fase7IngestaZoom", aplicadas[4], StringComparison.Ordinal);
 
         var enHistorial = Db.Database
             .SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM dbo.__EFMigrationsHistory WHERE MigrationId LIKE '%[_]InicialAulaCheck'")
@@ -93,6 +94,9 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     [InlineData("FK_TokensRevocados_Usuarios_UsuarioId", "NO_ACTION")]
     [InlineData("FK_AuditoriaSesiones_SesionesClase_SesionClaseId", "NO_ACTION")] // Fase 6
     [InlineData("FK_AuditoriaSesiones_Usuarios_UsuarioId", "NO_ACTION")] // Fase 6
+    [InlineData("FK_VinculosParticipante_ReunionesVirtuales_ReunionVirtualId", "NO_ACTION")] // Fase 7
+    [InlineData("FK_VinculosParticipante_Estudiantes_EstudianteId", "NO_ACTION")] // Fase 7
+    [InlineData("FK_VinculosParticipante_Usuarios_UsuarioId", "NO_ACTION")] // Fase 7
     public void LaAccionDeBorradoDeLaFkEsLaPrevista(string fk, string accion)
     {
         var real = Db.Database

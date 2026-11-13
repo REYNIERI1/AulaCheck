@@ -4,6 +4,7 @@ using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
 using AulaCheck.Application.Integraciones;
 using AulaCheck.Application.Sesiones;
+using AulaCheck.Application.Zoom;
 using AulaCheck.Infrastructure;
 using AulaCheck.Integrations;
 using Microsoft.Extensions.Configuration.Json;
@@ -29,6 +30,11 @@ builder.Services.AddOptions<SincronizacionCanvasOptions>()
 // Sesiones de clase (Fase 6): zona horaria académica y anticipación de inicio, validadas al arrancar.
 builder.Services.AddOptions<SesionesOptions>()
     .Bind(builder.Configuration.GetSection(SesionesOptions.SectionName))
+    .ValidateOnStart();
+
+// Ingesta de eventos de reunión (Fase 7; hoy, de un simulador): margen de eventos tardíos, validado al arrancar.
+builder.Services.AddOptions<ZoomOptions>()
+    .Bind(builder.Configuration.GetSection(ZoomOptions.SectionName))
     .ValidateOnStart();
 
 // Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.

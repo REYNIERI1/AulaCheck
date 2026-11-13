@@ -160,14 +160,14 @@ public sealed class SesionesFase6DominioTests
         Assert.Throws<ArgumentException>(() => new AuditoriaSesion(0, AccionAuditoriaSesion.Creada, 7, Inicio));
         Assert.Throws<ArgumentException>(() => new AuditoriaSesion(5, AccionAuditoriaSesion.Creada, 0, Inicio));
         Assert.Throws<ArgumentException>(() => new AuditoriaSesion(5, (AccionAuditoriaSesion)0, 7, Inicio));
-        Assert.Throws<ArgumentException>(() => new AuditoriaSesion(5, (AccionAuditoriaSesion)6, 7, Inicio));
+        Assert.Throws<ArgumentException>(() => new AuditoriaSesion(5, (AccionAuditoriaSesion)7, 7, Inicio));
     }
 
     [Fact]
     public void AccionAuditoriaSesion_TieneExactamenteLosValoresDelContrato()
     {
         Assert.Equal(
-            ["Creada=1", "Modificada=2", "Iniciada=3", "Finalizada=4", "Cancelada=5"],
+            ["Creada=1", "Modificada=2", "Iniciada=3", "Finalizada=4", "Cancelada=5", "ParticipanteVinculado=6"], // Fase 7
             Enum.GetValues<AccionAuditoriaSesion>().Select(v => $"{v}={(int)v}"));
     }
 

@@ -212,8 +212,8 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Accion")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Detalle")
                         .HasMaxLength(4000)
@@ -242,7 +242,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("AuditoriaSesiones", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_AuditoriaSesiones_Accion", "[Accion] COLLATE Latin1_General_100_BIN2 IN (N'Creada', N'Modificada', N'Iniciada', N'Finalizada', N'Cancelada') AND DATALENGTH([Accion]) = DATALENGTH(RTRIM([Accion]))");
+                            t.HasCheckConstraint("CK_AuditoriaSesiones_Accion", "[Accion] COLLATE Latin1_General_100_BIN2 IN (N'Creada', N'Modificada', N'Iniciada', N'Finalizada', N'Cancelada', N'ParticipanteVinculado') AND DATALENGTH([Accion]) = DATALENGTH(RTRIM([Accion]))");
                         });
                 });
 
@@ -487,6 +487,10 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Anomalia")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("ClaveIdempotencia")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -520,6 +524,12 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Aceptado");
+
                     b.Property<int>("ReunionVirtualId")
                         .HasColumnType("int");
 
@@ -538,11 +548,18 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                     b.HasIndex("EstudianteId")
                         .HasDatabaseName("IX_EventosParticipante_EstudianteId");
 
+                    b.HasIndex("ReunionVirtualId", "IdParticipanteExterno")
+                        .HasDatabaseName("IX_EventosParticipante_ReunionVirtualId_IdParticipanteExterno");
+
                     b.HasIndex("ReunionVirtualId", "OcurridoEnUtc")
                         .HasDatabaseName("IX_EventosParticipante_ReunionVirtualId_OcurridoEnUtc");
 
                     b.ToTable("EventosParticipante", "integracion", t =>
                         {
+                            t.HasCheckConstraint("CK_EventosParticipante_Anomalia", "[Anomalia] COLLATE Latin1_General_100_BIN2 IN (N'INGRESO_REPETIDO', N'SALIDA_SIN_ENTRADA', N'AJUSTADO_AL_INICIO', N'AJUSTADO_AL_FIN', N'EVENTO_TARDIO', N'EVENTO_FUTURO', N'FUERA_DE_HORARIO', N'ASISTENCIA_PROCESADA') AND DATALENGTH([Anomalia]) = DATALENGTH(RTRIM([Anomalia]))");
+
+                            t.HasCheckConstraint("CK_EventosParticipante_Resultado", "[Resultado] COLLATE Latin1_General_100_BIN2 IN (N'Aceptado', N'Rechazado') AND DATALENGTH([Resultado]) = DATALENGTH(RTRIM([Resultado]))");
+
                             t.HasCheckConstraint("CK_EventosParticipante_TipoEvento", "[TipoEvento] COLLATE Latin1_General_100_BIN2 IN (N'Ingreso', N'Salida') AND DATALENGTH([TipoEvento]) = DATALENGTH(RTRIM([TipoEvento]))");
                         });
                 });
@@ -667,6 +684,47 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_VinculosExternos_TipoEntidad", "[TipoEntidad] COLLATE Latin1_General_100_BIN2 IN (N'Docente', N'Estudiante', N'Asignatura', N'Matricula', N'SesionClase') AND DATALENGTH([TipoEntidad]) = DATALENGTH(RTRIM([TipoEntidad]))");
                         });
+                });
+
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Integracion.VinculoParticipante", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EstudianteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IdParticipanteExterno")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ReunionVirtualId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id")
+                        .HasName("PK_VinculosParticipante");
+
+                    b.HasIndex("EstudianteId")
+                        .HasDatabaseName("IX_VinculosParticipante_EstudianteId");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("IX_VinculosParticipante_UsuarioId");
+
+                    b.HasIndex("ReunionVirtualId", "IdParticipanteExterno")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VinculosParticipante_Reunion_Participante");
+
+                    b.ToTable("VinculosParticipante", "integracion");
                 });
 
             modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.TokenRevocado", b =>
@@ -957,6 +1015,36 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ReunionesVirtuales_SesionesClase_SesionClaseId");
 
                     b.Navigation("SesionClase");
+                });
+
+            modelBuilder.Entity("AulaCheck.Domain.Entities.Integracion.VinculoParticipante", b =>
+                {
+                    b.HasOne("AulaCheck.Domain.Entities.Academico.Estudiante", "Estudiante")
+                        .WithMany()
+                        .HasForeignKey("EstudianteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VinculosParticipante_Estudiantes_EstudianteId");
+
+                    b.HasOne("AulaCheck.Domain.Entities.Integracion.ReunionVirtual", "ReunionVirtual")
+                        .WithMany()
+                        .HasForeignKey("ReunionVirtualId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VinculosParticipante_ReunionesVirtuales_ReunionVirtualId");
+
+                    b.HasOne("AulaCheck.Domain.Entities.Seguridad.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VinculosParticipante_Usuarios_UsuarioId");
+
+                    b.Navigation("Estudiante");
+
+                    b.Navigation("ReunionVirtual");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("AulaCheck.Domain.Entities.Seguridad.TokenRevocado", b =>

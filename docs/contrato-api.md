@@ -588,6 +588,207 @@ Programada ──iniciar──▶ EnCurso ──finalizar──▶ Finalizada �
 - Reasignar las sesiones cuando cambia el docente de una asignatura. Las comprobaciones usan el docente **actual** de la asignatura; es una limitación conocida.
 - La mitigación de enumeración (ADR 0003).
 
+## Fase 7 – Simulador Zoom, ingesta de eventos y participaciones
+
+> **No existe ninguna conexión real con Zoom.** El único proveedor es `ZoomSimulator`, con escenarios JSON ficticios. Una integración real futura (`ZoomWebhookAdapter`) solo tendría que producir los mismos eventos normalizados. Esta fase **no** calcula la asistencia (Fase 8): solo deja los intervalos de conexión en `academico.Participaciones`.
+
+### Puerto neutral (Application) – `IMeetingEventSource`
+```csharp
+public interface IMeetingEventSource
+{
+    string Proveedor { get; }                                   // "ZoomSimulator"
+    IReadOnlyList<EscenarioReunion> ListarEscenarios();
+    LoteEventosReunion ObtenerEscenario(string nombre, ContextoReunion contexto);
+    LoteEventosReunion GenerarAleatorio(ParametrosGeneracion parametros, ContextoReunion contexto);
+}
+public sealed record ContextoReunion(string IdReunionExterna, DateTime InicioRealUtc, DateTime FinEfectivoUtc,
+    ModoTiempo Modo, IReadOnlyList<ParticipanteConocido> Matriculados);   // FinEfectivo = FinReal ?? ahora
+public enum ModoTiempo { Escalado, Real }
+public sealed record ParticipanteConocido(string NombreCompleto, string EmailInstitucional);
+public sealed record EscenarioReunion(string Nombre, string Descripcion, int DuracionNominalMinutos, int Participantes, int Eventos);
+public sealed record LoteEventosReunion(string Proveedor, string IdReunionExterna, IReadOnlyList<EventoReunionExterno> Eventos);
+public sealed record EventoReunionExterno(TipoEventoReunion Tipo, string IdParticipante, string NombreMostrado,
+    string? Email, DateTime OcurridoEnUtc);
+public enum TipoEventoReunion { ParticipantJoined, ParticipantLeft }
+public sealed record ParametrosGeneracion(int Semilla, int Participantes, int PorcentajeNoIdentificados, int ReconexionesMaximas);
+```
+- **Independencia:**
+  - El motor de ingesta solo conoce estos tipos.
+  - Se almacenan como `Ingreso` y `Salida`, los valores de `TipoEventoParticipante`.
+  - El formato tipo Zoom de los JSON (`participant_joined`/`participant_left`) es asunto exclusivo de `SimulatedZoomProvider`.
+- **Tiempos de los escenarios:** se expresan como **desfases en minutos** respecto del inicio real de la sesión.
+  - `Real`: `t = InicioReal + desfase`.
+  - `Escalado` (por defecto, para demostraciones): `t = InicioReal + desfase / DuracionNominal × (FinEfectivo − InicioReal)`. La forma del escenario se conserva aunque la clase de demostración dure pocos minutos.
+- **Participantes de los escenarios:** usan **marcadores** (`{matriculado:1}`, `{matriculado:2}`…). En la ejecución se sustituyen por los estudiantes con matrícula activa en la asignatura (orden por `NumeroCuenta`), o por correos ficticios `@invitado.zoom.test` para los no identificados. Así, ningún escenario guarda datos personales.
+- **Generador aleatorio** (`System.Random` con semilla, reproducible):
+  - límites: `Participantes` 1–60, `PorcentajeNoIdentificados` 0–50, `ReconexionesMaximas` 0–5;
+  - como máximo 500 eventos.
+  - La misma semilla con el mismo contexto produce exactamente los mismos eventos.
+
+### Escenarios (`simulators/data/zoom/`)
+| Nombre | Comportamiento |
+|---|---|
+| `asistencia-normal` | Todos entran al inicio y salen al final |
+| `llegada-tarde` | Algunos entran después de la tolerancia |
+| `reconexiones` | Salidas y reingresos varios |
+| `salida-temprana` | Algunos salen mucho antes del fin |
+| `no-identificados` | Participantes con correo desconocido o sin correo |
+| `eventos-duplicados` | El mismo evento enviado varias veces |
+| `eventos-desordenados` | Eventos en orden no cronológico |
+| `salida-sin-entrada` | Una salida sin ingreso previo |
+| `conectado-al-finalizar` | Participantes sin salida al terminar |
+
+### Ingesta (reglas)
+1. **Reunión:** cada sesión tiene a lo sumo una reunión (`UNIQUE SesionClaseId`).
+   - El lote debe indicar el `IdReunionExterna` y el `Proveedor` de esa reunión. Si no existe o no coincide → 404 o 422 `REUNION_NO_CORRESPONDE`.
+2. **Estado de la sesión:**
+   - Se admiten eventos si está `EnCurso`, o si está `Finalizada` y `ahora ≤ FinRealUtc + 15 min` (`Zoom:MargenEventosTardiosMinutos`).
+   - `Programada` o `Cancelada` → 422 `SESION_NO_ACTIVA`, sin guardar nada.
+   - `Finalizada` fuera del margen: el lote se acepta, pero **cada** evento se guarda como `Rechazado` con `EVENTO_TARDIO` (rechazo auditable). Las participaciones no se modifican.
+3. **Idempotencia:** `ClaveIdempotencia = {Proveedor}:{IdReunionExterna}:{IdParticipante}:{Ingreso|Salida}:{yyyyMMddTHHmmssZ}`, el mismo formato que los datos existentes.
+   - Un evento con una clave ya guardada (o repetida dentro del lote) cuenta como `duplicado` y no se vuelve a guardar.
+   - Dos eventos del mismo participante y tipo en el mismo segundo son el mismo evento.
+4. **Ventana de cada evento** (`OcurridoEnUtc`):
+   - Un evento posterior a la hora del servidor → `Rechazado` `EVENTO_FUTURO`.
+   - Un evento anterior a `InicioReal − Sesiones:MinutosAnticipacionInicio` → `Rechazado` `FUERA_DE_HORARIO`.
+   - Un `Ingreso` anterior a `InicioReal`, pero dentro de esa anticipación → `Aceptado`, y el intervalo empieza en `InicioReal` (`AJUSTADO_AL_INICIO`).
+   - Con la sesión `Finalizada`:
+     - un `Ingreso` posterior a `FinReal` → `Rechazado` `FUERA_DE_HORARIO`;
+     - una `Salida` posterior a `FinReal` → `Aceptado`, y el intervalo termina en `FinReal` (`AJUSTADO_AL_FIN`).
+5. **Trazabilidad:** todos los eventos recibidos (aceptados y rechazados, no los duplicados) se guardan **sin modificar** en `integracion.EventosParticipante`, con `Resultado` (`Aceptado`/`Rechazado`), `Anomalia` (código o `NULL`) y `ProcesadoEnUtc`.
+6. **Emparejamiento:**
+   - Un participante (`IdParticipanteExterno` dentro de una reunión) se identifica:
+     - **(a)** por un **vínculo manual** de esa reunión, si existe;
+     - **(b)** si no, por correo (el primero no nulo de sus eventos), comparado sin distinguir mayúsculas y sin espacios con `EmailInstitucional` de un estudiante **activo** con **matrícula Activa** en la asignatura de la sesión.
+   - Sin coincidencia → `EstudianteId = NULL` (no identificado). El evento se conserva.
+   - Nunca se asocia a estudiantes de otras asignaturas ni sin matrícula activa.
+7. **Construcción de intervalos** (función pura y determinista):
+   - Por participante identificado, con sus eventos `Aceptado` en orden cronológico; en el mismo instante, `Salida` antes que `Ingreso`.
+   - `Ingreso` → abre un intervalo. Un `Ingreso` con el intervalo ya abierto → se ignora, `INGRESO_REPETIDO`.
+   - `Salida` → cierra el intervalo abierto. Sin intervalo abierto → se ignora, `SALIDA_SIN_ENTRADA`; no se inventan intervalos.
+   - Un intervalo que sigue abierto:
+     - con la sesión `EnCurso` queda con `SalidaUtc = NULL`;
+     - con la sesión `Finalizada` se cierra en `FinReal`.
+   - Los intervalos de **todos** los participantes de un mismo estudiante (varios dispositivos o identificadores) se **unen** cuando se solapan o se tocan. El resultado es la lista definitiva de ese estudiante.
+   - `reconexiones = intervalos − 1`. La Fase 8 lo usará.
+8. **Reprocesamiento idempotente:** las participaciones de una sesión son **función** de sus eventos aceptados, sus vínculos y los horarios reales.
+   - En cada ingesta, vinculación o reproceso se recalculan solo los estudiantes afectados y se **concilian**:
+     - las filas idénticas no se tocan (conservan su Id);
+     - las sobrantes se eliminan;
+     - las faltantes se insertan;
+     - las cambiadas (por ejemplo, el cierre de una salida) se actualizan.
+   - Repetir cualquier operación produce exactamente el mismo resultado.
+   - Las `Anomalia` de los eventos aceptados también se recalculan. Las de rechazo no cambian.
+9. **Cierre al finalizar:** `POST /api/sesiones/{id}/finalizar` (Fase 6) cierra en `FinRealUtc` las participaciones abiertas de la sesión, en la misma transacción.
+10. **Concurrencia:** toda ingesta, vinculación, reproceso y la finalización de la sesión toman `sp_getapplock` `AulaCheck:Zoom:Sesion:{sesionId}` (Exclusive, Transaction, 10 s). Si se agota la espera → 409 `OPERACION_CONCURRENTE`.
+    - **Orden de bloqueos:** docente → sesión. Solo la finalización toma ambos; la ingesta nunca toma el del docente, así que no hay ciclos.
+    - Todo en **una transacción**: eventos, anomalías y participaciones.
+11. **Límites:**
+    - cuerpo ≤ 256 KB (413);
+    - ≤ 500 eventos por lote (400);
+    - ≤ 5000 eventos guardados por reunión (422 `LIMITE_EVENTOS`);
+    - textos con las longitudes del modelo; `IdReunionExterna` e `IdParticipante` con `[A-Za-z0-9._-]{1,64}`, **sin `:`**. El `:` es el separador de la clave de idempotencia; excluirlo hace imposibles las colisiones entre reuniones (D7-1). Con 64 + 64, la clave nunca supera los 200 caracteres de su columna; las columnas siguen en 100;
+    - correo válido o `null`; fechas con zona.
+12. **Eventos que lleguen con la asistencia ya procesada (Fase 8).** El clasificador ya produce el rechazo general `ASISTENCIA_PROCESADA`; no se puede alcanzar hasta que exista el estado `Procesada`. El reproceso lo define la Fase 8:
+    - Una sesión `Procesada` se tratará como `Finalizada` a efectos de la ventana. Sus eventos se guardarán como `Rechazado` `ASISTENCIA_PROCESADA` y no modificarán participaciones.
+    - Para incorporarlos hará falta un **reproceso explícito** de la asistencia (Fase 8), que dejará constancia en la auditoría del ajuste.
+
+### Vinculación manual
+- Tabla nueva `integracion.VinculosParticipante`:
+  - `ReunionVirtualId`, `IdParticipanteExterno`, `EstudianteId`, `UsuarioId` y `FechaUtc`;
+  - **UNIQUE** (`ReunionVirtualId`, `IdParticipanteExterno`).
+- **Validaciones:**
+  - el participante existe en la reunión y no está identificado (404 o 409 `PARTICIPANTE_YA_IDENTIFICADO`);
+  - el estudiante existe, está activo y tiene matrícula **Activa** en la asignatura de la sesión (422 `ESTUDIANTE_NO_MATRICULADO`).
+- Todo va en una transacción con el bloqueo de la sesión:
+  - se guarda el vínculo;
+  - se actualiza `EstudianteId` en los eventos de ese participante;
+  - se reconstruyen los intervalos del estudiante;
+  - se audita en `academico.AuditoriaSesiones` con la acción nueva **`ParticipanteVinculado`**. El `Detalle` lleva `{reunionId, idParticipanteExterno, estudianteId, eventos}`, sin correo ni nombre.
+- **Restricciones:**
+  - Se permite con la sesión `EnCurso` o `Finalizada`, sin el margen de 15 min: es una corrección del docente, no un evento externo.
+  - No se permite en `Programada` ni en `Cancelada` (422).
+  - Un vínculo **no** se puede deshacer en esta fase (pendiente registrado).
+
+### Endpoints
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `POST /api/sesiones/{id}/reunion` | Administrador · Docente (dueño) | 201 `ReunionDto` · 404 · 409 `REUNION_EXISTENTE` · 422 (`SESION_NO_ACTIVA` si está Finalizada, Procesada o Cancelada) |
+| `GET /api/sesiones/{id}/reunion` | Administrador · Docente (dueño) | 200 · 404 |
+| `GET /api/simulador/zoom/escenarios` | Administrador · Docente | 200 `[EscenarioDto]` |
+| `POST /api/sesiones/{id}/simulador/zoom/escenarios/{nombre}` | Administrador · Docente (dueño) | 200 `IngestaResultadoDto` · 400 · 404 (sesión, reunión o escenario) · 409 · 422 |
+| `POST /api/sesiones/{id}/simulador/zoom/aleatorio` | Administrador · Docente (dueño) | 200 · 400 · 404 · 409 · 422 |
+| `POST /api/integraciones/zoom/eventos` | **Administrador** | 200 · 400 · 404 · 409 · 413 · 422 |
+| `POST /api/sesiones/{id}/participaciones/reprocesar` | Administrador · Docente (dueño) | 200 `IngestaResultadoDto` (`recibidos` = 0) · 404 · 409 · 422 |
+| `GET /api/sesiones/{id}/participaciones` | Administrador · Docente (dueño) | 200 `[ParticipacionEstudianteDto]` · 404 |
+| `GET /api/sesiones/{id}/participantes-no-identificados` | Administrador · Docente (dueño) | 200 `[ParticipanteNoIdentificadoDto]` · 404 |
+| `POST /api/sesiones/{id}/participantes-no-identificados/{idParticipante}/vincular` | Administrador · Docente (dueño) | 200 `IngestaResultadoDto` · 400 · 404 · 409 · 422 |
+| `GET /api/sesiones/{id}/linea-tiempo` | Administrador · Docente (dueño) | 200 `[EventoLineaTiempoDto]` (cronológico, incluye los rechazados) · 404 |
+
+- **Estudiante:** 403 en **todos** estos endpoints. **Anónimo:** 401. **Docente** sobre una sesión ajena → 404.
+- **Cuerpos:**
+  - Escenario: `{ modo?: "Escalado"|"Real" }`. El cuerpo puede estar vacío; el modo por defecto es `Escalado`.
+  - Aleatorio: `{ semilla, participantes, porcentajeNoIdentificados, reconexionesMaximas, modo? }`.
+  - Ingesta: `{ proveedor: "ZoomSimulator", idReunionExterna, eventos: [{ tipo: "ParticipantJoined"|"ParticipantLeft", idParticipante, nombreMostrado, email?, ocurridoEnUtc }] }`.
+  - Crear reunión: `{ idReunionExterna? }`. Si se omite, se genera `SIM-ZOOM-S{sesionId}-{8 hex}`.
+  - Vincular: `{ estudianteId }`.
+- **DTO:**
+  - `ReunionDto = { id, sesionId, proveedor, idReunionExterna, creadaEnUtc, eventos, simulada: true }`.
+  - `IngestaResultadoDto = { sesionId, reunionId, recibidos, nuevos, duplicados, aceptados, rechazados, anomalias: [{ codigo, idParticipante, ocurridoEnUtc }], participaciones: { creadas, actualizadas, eliminadas, sinCambios }, noIdentificados }`.
+  - `ParticipacionEstudianteDto = { estudianteId, numeroCuenta, nombreCompleto, intervalos: [{ id, entradaUtc, salidaUtc|null }], reconexiones, minutosConectadoBruto }`. Los minutos son la suma bruta de los intervalos, sin recortar; el cálculo real es de la Fase 8.
+  - `ParticipanteNoIdentificadoDto = { idParticipanteExterno, nombreMostrado, email|null, eventos, primerEventoUtc }`. El correo se muestra solo aquí, al docente o al Administrador autorizados, para poder vincular.
+  - `EventoLineaTiempoDto = { id, ocurridoEnUtc, recibidoEnUtc, tipo: "Ingreso"|"Salida", idParticipanteExterno, nombreMostrado, estudianteId|null, resultado, anomalia|null }`. No incluye el correo.
+- **Orden de comprobación:** 401/403 → 413 → 400 → 404 → 422 → 409.
+- **Logs:** los correos de los participantes se enmascaran. Nunca se registran los cuerpos completos.
+
+### Precisiones de la Fase 7 (revisadas después de la implementación)
+- **`IngestaResultadoDto`** agrega `participantesOmitidos`: participantes del escenario omitidos porque no había suficientes matriculados; fuera de los escenarios vale 0.
+- **Errores del simulador:**
+  - `ESCENARIO_NO_ENCONTRADO` → 404;
+  - `PARAMETROS_INVALIDOS` → 400;
+  - `CONTEXTO_INVALIDO` → 422;
+  - una lectura fallida o un formato inválido del escenario (o un lote del simulador que no supera las validaciones de ingesta) → **500** `ERROR_SIMULADOR`, sin detalles internos.
+- **`REUNION_EXISTENTE` (409):** también se devuelve si el `idReunionExterna` pedido ya pertenece a otra sesión.
+- **Orden de comprobación:**
+  - en los escenarios, el 404 por escenario inexistente se comprueba antes que el 422 por estado;
+  - en la vinculación, el 422 por estado va antes que el 404 del participante.
+- **Identidad:**
+  - el primer correo no nulo se toma de todos los eventos del participante;
+  - un correo compartido por dos estudiantes matriculados no identifica a nadie;
+  - un vínculo manual con un estudiante que ya no tiene matrícula activa deja de identificar.
+- **Participante no identificado:** sin vínculo y con todos sus eventos sin `EstudianteId`. Si ya está identificado → 409.
+- **Rechazo general** (`EVENTO_TARDIO`, `ASISTENCIA_PROCESADA`): solo se guardan los eventos nuevos como `Rechazado`; no cambia nada más.
+- **`minutosConectadoBruto`:** un intervalo abierto cuenta hasta la hora del servidor.
+- **Consultas sin reunión:** sin reunión, los no identificados y la línea de tiempo devuelven `[]`, mientras que el reproceso y la vinculación responden 404.
+- **Estados:** el reproceso y la vinculación admiten `EnCurso` y `Finalizada`.
+- **`finalizar`** (Fase 6):
+  - toma el bloqueo del docente y luego el de la sesión de Zoom; si no obtiene alguno → 409 `OPERACION_CONCURRENTE`;
+  - cierra en `FinRealUtc` las participaciones abiertas;
+  - elimina las abiertas con entrada ≥ `FinRealUtc`, que tendrían duración cero.
+- **Datos demo:** un reproceso explícito de la sesión 1 deja las 12 participaciones intactas; solo marca `ProcesadoEnUtc` en los 2 eventos del invitado no identificado.
+
+### Cambios de datos (migración `Fase7IngestaZoom`, aditiva)
+- `integracion.EventosParticipante`:
+  - `+ Resultado nvarchar(20) NOT NULL DEFAULT 'Aceptado'`, con CHECK estricto (`Aceptado`, `Rechazado`);
+  - `+ Anomalia nvarchar(40) NULL`, con CHECK sobre los códigos: `INGRESO_REPETIDO`, `SALIDA_SIN_ENTRADA`, `AJUSTADO_AL_INICIO`, `AJUSTADO_AL_FIN`, `EVENTO_TARDIO`, `EVENTO_FUTURO`, `FUERA_DE_HORARIO`, `ASISTENCIA_PROCESADA`;
+  - `+` índice (`ReunionVirtualId`, `IdParticipanteExterno`).
+- `+ integracion.VinculosParticipante`:
+  - FK a `ReunionesVirtuales`, `Estudiantes` y `Usuarios`, todas NO ACTION;
+  - **UNIQUE** (`ReunionVirtualId`, `IdParticipanteExterno`);
+  - índice (`EstudianteId`).
+- `academico.AuditoriaSesiones.Accion`:
+  - se amplía de `nvarchar(20)` a `nvarchar(30)`, porque `ParticipanteVinculado` tiene 21 caracteres (ampliar no es destructivo);
+  - su CHECK agrega `ParticipanteVinculado` (solo amplía el dominio de valores).
+- **Datos existentes:** los 26 eventos demo quedan `Aceptado` y `Anomalia NULL`. Sus 12 participaciones no se tocan, salvo un reproceso explícito de la sesión 1.
+- Configuración nueva: `Zoom:MargenEventosTardiosMinutos` (15), validada al arrancar.
+
+### Fuera de alcance (Fase 7)
+- Zoom real y webhooks firmados.
+- Cálculo de asistencia, el estado `Procesada` y los ajustes (Fase 8).
+- Reportes (Fase 9).
+- Deshacer una vinculación manual.
+- Varias reuniones por sesión.
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.

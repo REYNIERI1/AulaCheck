@@ -82,6 +82,22 @@ public static class DetalleAuditoriaSesion
             }
         });
 
+    /// <summary>
+    /// <c>ParticipanteVinculado</c> (Fase 7): <c>{reunionId, idParticipanteExterno, estudianteId, eventos}</c>, sin
+    /// correo ni nombre.
+    /// </summary>
+    public static string ParticipanteVinculado(int reunionId, string idParticipanteExterno, int estudianteId, int eventos)
+    {
+        ArgumentNullException.ThrowIfNull(idParticipanteExterno);
+        return Escribir(w =>
+        {
+            w.WriteNumber("reunionId", reunionId);
+            w.WriteString("idParticipanteExterno", idParticipanteExterno);
+            w.WriteNumber("estudianteId", estudianteId);
+            w.WriteNumber("eventos", eventos);
+        });
+    }
+
     private static string Escribir(Action<Utf8JsonWriter> contenido)
     {
         using var buffer = new MemoryStream();

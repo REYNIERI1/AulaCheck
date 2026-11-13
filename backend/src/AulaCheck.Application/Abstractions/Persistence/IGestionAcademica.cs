@@ -26,6 +26,14 @@ public enum ResultadoGuardado
     /// La fila que se iba a modificar o borrar ya no existe (otra petición la borró a la vez). No se guardó nada.
     /// </summary>
     RegistroInexistente = 4,
+
+    /// <summary>
+    /// Fase 7 (D7-1): la base rechazó un evento de participante por el índice único global de su clave de idempotencia
+    /// (<c>UX_EventosParticipante_ClaveIdempotencia</c>). No es un problema de concurrencia: reintentar no lo resuelve.
+    /// Solo lo produce la ingesta de eventos; los demás índices únicos siguen informándose como <see cref="Duplicado"/>.
+    /// No se guardó nada.
+    /// </summary>
+    ClaveIdempotenciaDuplicada = 5,
 }
 
 /// <summary>

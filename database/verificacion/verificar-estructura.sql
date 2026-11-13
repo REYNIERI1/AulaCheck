@@ -195,6 +195,82 @@ IF COL_LENGTH(N'academico.SesionesClase', N'ParametrosPersonalizados') IS NOT NU
           FROM academico.SesionesClase;');
 GO
 
+-- Fase 7: ingesta de eventos de ZoomSimulator (SIMULADO), resultado/anomalía de eventos, vínculos manuales y
+-- ampliación de AuditoriaSesiones.Accion. Esperado: 9 columnas presentes (Tipo no NULL); Resultado nvarchar(20)
+-- NOT NULL DEFAULT (N'Aceptado'); Anomalia nvarchar(40) NULL; Accion nvarchar(30) NOT NULL.
+-- NULL en Tipo = la migración Fase7IngestaZoom no está aplicada.
+PRINT N'== Columnas de la Fase 7 ==';
+SELECT v.Tabla, v.Columna, TYPE_NAME(c.user_type_id) AS Tipo,
+       CASE WHEN TYPE_NAME(c.user_type_id) = N'nvarchar' THEN c.max_length / 2 END AS Longitud,
+       c.is_nullable AS Nulable, c.is_identity AS Identidad, dc.definition AS DefaultSql
+FROM (VALUES (N'integracion.EventosParticipante', N'Resultado', 1),
+             (N'integracion.EventosParticipante', N'Anomalia', 2),
+             (N'academico.AuditoriaSesiones', N'Accion', 3),
+             (N'integracion.VinculosParticipante', N'Id', 4),
+             (N'integracion.VinculosParticipante', N'ReunionVirtualId', 5),
+             (N'integracion.VinculosParticipante', N'IdParticipanteExterno', 6),
+             (N'integracion.VinculosParticipante', N'EstudianteId', 7),
+             (N'integracion.VinculosParticipante', N'UsuarioId', 8),
+             (N'integracion.VinculosParticipante', N'FechaUtc', 9)) v(Tabla, Columna, Orden)
+LEFT JOIN sys.columns c ON c.object_id = OBJECT_ID(v.Tabla) AND c.name = v.Columna
+LEFT JOIN sys.default_constraints dc ON dc.object_id = c.default_object_id
+ORDER BY v.Orden;
+
+-- Esperado: 11 filas con Existe = 1 y NoConfiable = 0 (o NULL en índices); los tres CHECK son estrictos (D-02);
+-- CK_AuditoriaSesiones_Accion incluye N'ParticipanteVinculado'; CK_EventosParticipante_Anomalia tiene los 8 códigos;
+-- UX_VinculosParticipante_Reunion_Participante es único; las tres FK de VinculosParticipante son NO_ACTION.
+PRINT N'== Restricciones e índices de la Fase 7 ==';
+SELECT v.Objeto, v.Esperado,
+       CASE WHEN i.name IS NOT NULL OR fk.name IS NOT NULL OR cc.name IS NOT NULL THEN 1 ELSE 0 END AS Existe,
+       i.is_unique AS EsUnico,
+       STUFF((SELECT N', ' + COL_NAME(ic.object_id, ic.column_id)
+              FROM sys.index_columns ic
+              WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 0
+              ORDER BY ic.key_ordinal
+              FOR XML PATH(N''), TYPE).value(N'.', N'nvarchar(max)'), 1, 2, N'') AS Columnas,
+       fk.delete_referential_action_desc AS AlBorrar,
+       COALESCE(fk.is_not_trusted, cc.is_not_trusted) AS NoConfiable,
+       CASE WHEN cc.name IS NULL THEN NULL
+            WHEN cc.definition LIKE N'%COLLATE Latin1_General_100_BIN2%' AND cc.definition LIKE N'%datalength%rtrim%' THEN 1 ELSE 0
+       END AS EnumEstricto,
+       CASE WHEN v.Objeto = N'CK_AuditoriaSesiones_Accion'
+                 THEN CASE WHEN cc.definition LIKE N'%N''ParticipanteVinculado''%' THEN 1 ELSE 0 END
+            WHEN v.Objeto = N'CK_EventosParticipante_Anomalia'
+                 THEN CASE WHEN cc.definition LIKE N'%N''INGRESO_REPETIDO''%' AND cc.definition LIKE N'%N''SALIDA_SIN_ENTRADA''%'
+                            AND cc.definition LIKE N'%N''AJUSTADO_AL_INICIO''%' AND cc.definition LIKE N'%N''AJUSTADO_AL_FIN''%'
+                            AND cc.definition LIKE N'%N''EVENTO_TARDIO''%' AND cc.definition LIKE N'%N''EVENTO_FUTURO''%'
+                            AND cc.definition LIKE N'%N''FUERA_DE_HORARIO''%' AND cc.definition LIKE N'%N''ASISTENCIA_PROCESADA''%'
+                           THEN 1 ELSE 0 END
+            WHEN v.Objeto = N'CK_EventosParticipante_Resultado'
+                 THEN CASE WHEN cc.definition LIKE N'%N''Aceptado''%' AND cc.definition LIKE N'%N''Rechazado''%' THEN 1 ELSE 0 END
+       END AS ValoresCompletos
+FROM (VALUES (N'integracion.EventosParticipante', N'CK_EventosParticipante_Resultado', N'CHECK enum estricto (Aceptado, Rechazado)'),
+             (N'integracion.EventosParticipante', N'CK_EventosParticipante_Anomalia', N'CHECK estricto de 8 códigos, NULL válido'),
+             (N'integracion.EventosParticipante', N'IX_EventosParticipante_ReunionVirtualId_IdParticipanteExterno', N'(ReunionVirtualId, IdParticipanteExterno)'),
+             (N'academico.AuditoriaSesiones', N'CK_AuditoriaSesiones_Accion', N'CHECK enum estricto con ParticipanteVinculado'),
+             (N'integracion.VinculosParticipante', N'PK_VinculosParticipante', N'PK (Id)'),
+             (N'integracion.VinculosParticipante', N'UX_VinculosParticipante_Reunion_Participante', N'UNIQUE (ReunionVirtualId, IdParticipanteExterno)'),
+             (N'integracion.VinculosParticipante', N'IX_VinculosParticipante_EstudianteId', N'(EstudianteId)'),
+             (N'integracion.VinculosParticipante', N'IX_VinculosParticipante_UsuarioId', N'(UsuarioId)'),
+             (N'integracion.VinculosParticipante', N'FK_VinculosParticipante_ReunionesVirtuales_ReunionVirtualId', N'FK -> integracion.ReunionesVirtuales, NO_ACTION'),
+             (N'integracion.VinculosParticipante', N'FK_VinculosParticipante_Estudiantes_EstudianteId', N'FK -> academico.Estudiantes, NO_ACTION'),
+             (N'integracion.VinculosParticipante', N'FK_VinculosParticipante_Usuarios_UsuarioId', N'FK -> seguridad.Usuarios, NO_ACTION')) v(Tabla, Objeto, Esperado)
+LEFT JOIN sys.indexes i ON i.object_id = OBJECT_ID(v.Tabla) AND i.name = v.Objeto
+LEFT JOIN sys.foreign_keys fk ON fk.parent_object_id = OBJECT_ID(v.Tabla) AND fk.name = v.Objeto
+LEFT JOIN sys.check_constraints cc ON cc.parent_object_id = OBJECT_ID(v.Tabla) AND cc.name = v.Objeto;
+
+-- Esperado tras la migración, mientras no se ingieran eventos nuevos: los 26 eventos demo con Resultado = 'Aceptado'
+-- y Anomalia NULL (FueraDeDefault = 0) y 0 vínculos manuales.
+IF COL_LENGTH(N'integracion.EventosParticipante', N'Resultado') IS NOT NULL
+    EXEC (N'SELECT N''EventosParticipante'' AS Tabla, COUNT(*) AS Filas,
+                 SUM(CASE WHEN Resultado = N''Aceptado'' THEN 1 ELSE 0 END) AS Aceptados,
+                 SUM(CASE WHEN Anomalia IS NULL THEN 1 ELSE 0 END) AS SinAnomalia,
+                 SUM(CASE WHEN Resultado <> N''Aceptado'' OR Anomalia IS NOT NULL THEN 1 ELSE 0 END) AS FueraDeDefault
+          FROM integracion.EventosParticipante
+          UNION ALL
+          SELECT N''VinculosParticipante'', COUNT(*), NULL, NULL, NULL FROM integracion.VinculosParticipante;');
+GO
+
 PRINT N'== Índices (PK, UNIQUE, filtrados y no únicos) ==';
 SELECT OBJECT_SCHEMA_NAME(i.object_id) + N'.' + OBJECT_NAME(i.object_id) AS Tabla,
        i.name AS Indice, i.is_primary_key AS EsPK, i.is_unique AS EsUnico,

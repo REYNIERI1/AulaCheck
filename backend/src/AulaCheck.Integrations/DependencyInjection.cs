@@ -1,8 +1,11 @@
 using AulaCheck.Application.Abstractions.Integrations;
 using AulaCheck.Integrations.Canvas;
+using AulaCheck.Integrations.Zoom;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace AulaCheck.Integrations;
@@ -14,7 +17,8 @@ public static class DependencyInjection
     /// Enlaza la sección <c>Integrations</c> y registra los simuladores:
     /// <list type="bullet">
     /// <item><see cref="ICanvasProvider"/> → <see cref="SimulatedCanvasProvider"/> (<c>CanvasSimulator</c>, archivos JSON ficticios).</item>
-    /// <item>El simulador de Zoom (<c>IMeetingEventSource</c>) llegará en una fase futura.</item>
+    /// <item><see cref="IMeetingEventSource"/> → <see cref="SimulatedZoomProvider"/> (<c>ZoomSimulator</c>, escenarios JSON
+    /// ficticios y generador aleatorio reproducible).</item>
     /// </list>
     /// </summary>
     public static IServiceCollection AddIntegrations(this IServiceCollection services, IConfiguration configuration)
@@ -27,6 +31,18 @@ public static class DependencyInjection
             sp.GetRequiredService<IOptions<CanvasSimulatorOptions>>().Value,
             sp.GetRequiredService<IHostEnvironment>().ContentRootPath));
         services.AddHostedService<CanvasSimulatorStartupCheck>();
+
+        // Simulador de Zoom. Las opciones se validan al arrancar (ruta no vacía y sin caracteres no válidos); que la
+        // carpeta exista no bloquea el arranque: solo lo advierte ZoomSimulatorStartupCheck.
+        services.AddOptions<ZoomSimulatorOptions>()
+            .Bind(configuration.GetSection(ZoomSimulatorOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ZoomSimulatorOptions>, ZoomSimulatorOptionsValidator>());
+        services.AddSingleton<IMeetingEventSource>(sp => new SimulatedZoomProvider(
+            sp.GetRequiredService<IOptions<ZoomSimulatorOptions>>().Value,
+            sp.GetRequiredService<IHostEnvironment>().ContentRootPath,
+            sp.GetService<ILogger<SimulatedZoomProvider>>()));
+        services.AddHostedService<ZoomSimulatorStartupCheck>();
 
         return services;
     }

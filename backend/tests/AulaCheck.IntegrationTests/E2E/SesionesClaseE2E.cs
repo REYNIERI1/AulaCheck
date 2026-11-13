@@ -82,6 +82,10 @@ public sealed class SesionesE2EFactory(RelojFalso reloj, IInterceptor[]? interce
     {
         services.RemoveAll<SesionesClaseService>();
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<SesionesClaseService>(sp, (TimeProvider)Reloj));
+
+        // Fase 7: la ingesta de Zoom usa el mismo reloj (ventana de eventos, margen de tardíos y fechas de proceso).
+        services.RemoveAll<AulaCheck.Application.Zoom.IngestaZoomService>();
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<AulaCheck.Application.Zoom.IngestaZoomService>(sp, (TimeProvider)Reloj));
         if (interceptores is { Length: > 0 })
         {
             services.ConfigureDbContext<AulaCheckDbContext>(o => o.AddInterceptors(interceptores));
@@ -294,6 +298,10 @@ public static class SesionesE2E
                 UNION ALL SELECT 'academico.Asignaturas', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM academico.Asignaturas
                     WHERE NOT (Codigo LIKE N'QA-%' AND Seccion = N'QA')
                 UNION ALL SELECT 'academico.AuditoriaSesiones', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM academico.AuditoriaSesiones
+                UNION ALL SELECT 'academico.Participaciones', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM academico.Participaciones
+                UNION ALL SELECT 'integracion.ReunionesVirtuales', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.ReunionesVirtuales
+                UNION ALL SELECT 'integracion.EventosParticipante', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.EventosParticipante
+                UNION ALL SELECT 'integracion.VinculosParticipante', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.VinculosParticipante
                 """))
             .Select(f => $"{f["t"]}|{f["n"]}|{f["h"]}").ToList();
 
@@ -314,6 +322,11 @@ public static class SesionesE2E
                     BEGIN TRAN;
                     IF (SELECT COUNT(*) FROM academico.SesionesClase WHERE Id > @s) > {MaximoSesiones}
                         THROW 50001, N'Demasiadas sesiones nuevas: la limpieza de QA no borra nada.', 1;
+                    -- Fase 7: datos de Zoom de las sesiones nuevas (orden de las FK NO ACTION).
+                    DELETE FROM integracion.VinculosParticipante WHERE ReunionVirtualId IN (SELECT Id FROM integracion.ReunionesVirtuales WHERE SesionClaseId > @s);
+                    DELETE FROM integracion.EventosParticipante WHERE ReunionVirtualId IN (SELECT Id FROM integracion.ReunionesVirtuales WHERE SesionClaseId > @s);
+                    DELETE FROM integracion.ReunionesVirtuales WHERE SesionClaseId > @s;
+                    DELETE FROM academico.Participaciones WHERE SesionClaseId > @s;
                     DELETE FROM academico.AuditoriaSesiones WHERE Id > @a OR SesionClaseId > @s;
                     DELETE FROM academico.SesionesClase WHERE Id > @s;
                     COMMIT;

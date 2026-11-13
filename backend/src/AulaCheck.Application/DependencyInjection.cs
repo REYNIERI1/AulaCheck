@@ -2,6 +2,7 @@ using AulaCheck.Application.Academico;
 using AulaCheck.Application.Auth;
 using AulaCheck.Application.Integraciones;
 using AulaCheck.Application.Sesiones;
+using AulaCheck.Application.Zoom;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -39,6 +40,11 @@ public static class DependencyInjection
         services.AddScoped<SesionesClaseService>();
         services.AddScoped<AuditoriaSesionesService>();
         services.AddScoped<ParametrosAsistenciaService>();
+
+        // Ingesta de eventos de reunión (Fase 7). IMeetingEventSource lo registra AddIntegrations (hoy, un simulador).
+        // Las opciones (Zoom) las enlaza la API; aquí solo se registra su validador.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ZoomOptions>, ZoomOptionsValidator>());
+        services.AddScoped<IngestaZoomService>();
 
         return services;
     }

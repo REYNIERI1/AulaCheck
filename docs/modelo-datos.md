@@ -125,7 +125,7 @@ erDiagram
 **AuditoriaSesiones** (Fase 6)
 - `Id` bigint PK
 - `SesionClaseId` FK (NO ACTION)
-- `Accion` nvarchar(20), CHECK (`Creada`, `Modificada`, `Iniciada`, `Finalizada`, `Cancelada`)
+- `Accion` nvarchar(30), CHECK (`Creada`, `Modificada`, `Iniciada`, `Finalizada`, `Cancelada`, `ParticipanteVinculado`). `ParticipanteVinculado` se agregó en la Fase 7.
 - `UsuarioId` FK→Usuarios (NO ACTION)
 - `FechaUtc` datetime2
 - `Detalle` nvarchar(4000) NULL (JSON sin datos personales; el dominio rechaza valores más largos)
@@ -194,7 +194,18 @@ erDiagram
 - `ClaveIdempotencia` nvarchar(200) **UNIQUE**
 - `EstudianteId` FK NULL (se llena si el participante se identifica)
 - `ProcesadoEnUtc` datetime2 NULL
-- Índice (`ReunionVirtualId`, `OcurridoEnUtc`)
+- `Resultado` nvarchar(20), default `Aceptado`, CHECK (`Aceptado`, `Rechazado`) (Fase 7)
+- `Anomalia` nvarchar(40) NULL, CHECK de códigos (Fase 7; ver el contrato)
+- Índices (`ReunionVirtualId`, `OcurridoEnUtc`) y (`ReunionVirtualId`, `IdParticipanteExterno`) (Fase 7)
+
+**VinculosParticipante** (Fase 7, vinculación manual de participantes no identificados)
+- `Id` PK
+- `ReunionVirtualId` FK (NO ACTION)
+- `IdParticipanteExterno` nvarchar(100)
+- `EstudianteId` FK (NO ACTION), con índice
+- `UsuarioId` FK→Usuarios (NO ACTION)
+- `FechaUtc` datetime2
+- **UNIQUE** (`ReunionVirtualId`, `IdParticipanteExterno`)
 
 **Sincronizaciones** (bitácora)
 - `Id` PK

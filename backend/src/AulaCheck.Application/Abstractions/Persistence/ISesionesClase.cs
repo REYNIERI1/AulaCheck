@@ -154,6 +154,21 @@ public interface ISesionesClaseRepository
     /// <exception cref="ConflictoConcurrenteException">Si la base rechaza el cambio por el índice único de horario.</exception>
     /// <returns>Filas afectadas (0 o 1).</returns>
     Task<int> ActualizarProgramadaAsync(int id, ValoresSesionProgramada valores, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Fase 7: pide un bloqueo de aplicación adicional (<c>sp_getapplock</c> exclusivo, de dueño <c>Transaction</c>)
+    /// dentro de la transacción en curso de <see cref="IEjecucionSerializada"/>. Se usa en la finalización para tomar,
+    /// después del bloqueo del docente, el de la ingesta de la sesión (<c>AulaCheck:Zoom:Sesion:{id}</c>).
+    /// </summary>
+    /// <returns><c>true</c> si se obtuvo antes de agotar la espera.</returns>
+    Task<bool> PedirBloqueoAdicionalAsync(string recurso, TimeSpan espera, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Fase 7 (regla 9): cierra en <paramref name="finRealUtc"/> las participaciones abiertas de la sesión. Las abiertas
+    /// cuya entrada no es anterior al fin quedarían con duración cero y se eliminan (igual que en la reconstrucción).
+    /// </summary>
+    /// <returns>Filas afectadas (actualizadas + eliminadas).</returns>
+    Task<int> CerrarParticipacionesAbiertasAsync(int sesionId, DateTime finRealUtc, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Usuario que hizo una operación auditada (sin correo ni datos sensibles).</summary>

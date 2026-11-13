@@ -37,6 +37,13 @@ internal static class ConfiguracionComun
     /// </remarks>
     public static string CheckEnum<TEnum>(string columna)
         where TEnum : struct, Enum
-        => $"[{columna}] COLLATE {IntercalacionBinaria} IN ({string.Join(", ", Enum.GetNames<TEnum>().Select(n => $"N'{n}'"))})"
+        => CheckValores(columna, Enum.GetNames<TEnum>());
+
+    /// <summary>
+    /// Igual que <see cref="CheckEnum{TEnum}"/>, pero con una lista explícita de valores (p. ej. los códigos de
+    /// <c>CodigosAnomaliaEvento.Todos</c>, que no coinciden con los nombres del enum).
+    /// </summary>
+    public static string CheckValores(string columna, IEnumerable<string> valores)
+        => $"[{columna}] COLLATE {IntercalacionBinaria} IN ({string.Join(", ", valores.Select(n => $"N'{n}'"))})"
             + $" AND DATALENGTH([{columna}]) = DATALENGTH(RTRIM([{columna}]))";
 }

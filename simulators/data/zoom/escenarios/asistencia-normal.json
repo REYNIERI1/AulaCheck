@@ -1,0 +1,19 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "asistencia-normal",
+  "descripcion": "Datos simulados. Cinco matriculados entran al inicio (uno 3 minutos antes) y salen al final de la clase.",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": -3 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 1 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0005", "user_name": "{matriculado:5}", "email": "{matriculado:5}" }, "offset_minutes": 2 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 89 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0005", "user_name": "{matriculado:5}", "email": "{matriculado:5}" }, "offset_minutes": 88 } }
+  ]
+}

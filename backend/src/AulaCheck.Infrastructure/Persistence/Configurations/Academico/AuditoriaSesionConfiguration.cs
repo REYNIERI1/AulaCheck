@@ -10,6 +10,9 @@ namespace AulaCheck.Infrastructure.Persistence.Configurations.Academico;
 /// </summary>
 internal sealed class AuditoriaSesionConfiguration : IEntityTypeConfiguration<AuditoriaSesion>
 {
+    /// <summary>Longitud de <c>Accion</c> (Fase 7: ampliada de 20 a 30).</summary>
+    public const int LongitudAccion = 30;
+
     public void Configure(EntityTypeBuilder<AuditoriaSesion> builder)
     {
         builder.ToTable("AuditoriaSesiones", Esquemas.Academico, t =>
@@ -18,9 +21,10 @@ internal sealed class AuditoriaSesionConfiguration : IEntityTypeConfiguration<Au
         builder.HasKey(a => a.Id).HasName("PK_AuditoriaSesiones");
         builder.Property(a => a.Id).UseIdentityColumn(); // bigint
 
+        // nvarchar(30) desde la Fase 7: ParticipanteVinculado tiene 21 caracteres (se amplió desde nvarchar(20)).
         builder.Property(a => a.Accion)
             .HasConversion<string>()
-            .HasMaxLength(ConfiguracionComun.LongitudEnum)
+            .HasMaxLength(LongitudAccion)
             .IsRequired();
 
         // La fija el servidor (TimeProvider); sin DEFAULT para que nunca se registre una hora distinta de la del dominio.

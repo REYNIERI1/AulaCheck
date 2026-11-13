@@ -39,5 +39,11 @@ Dependencias: solo `AulaCheck.Application` (puertos). **No** depende de `AulaChe
   - La carpeta se vuelve a resolver en cada sincronización. Si sigue faltando, esa sincronización falla con `LECTURA_FALLIDA`.
   - Motivo: la sincronización es una función administrativa ocasional. Un dato de simulador ausente no debe impedir el login, la gestión académica ni las pruebas de integración, que no dependen de esos archivos. El fallo queda registrado en la bitácora de sincronizaciones.
 
-## Simulador de Zoom
-`IMeetingEventSource` y su simulador (`ZoomSimulator`) llegarán en una fase futura.
+## Simulador de Zoom (Fase 7): `Zoom/SimulatedZoomProvider`
+- Implementa `IMeetingEventSource` (`Proveedor = "ZoomSimulator"`). Se registra como singleton en `AddIntegrations`. **No existe ninguna conexión real con Zoom.**
+- Lee escenarios JSON **ficticios** "tipo Zoom" (`meeting.participant_joined` / `meeting.participant_left`) de `<RutaDatos>/escenarios/<nombre>.json` y los traduce a `EventoReunionExterno`. Formato y resultados esperados: [`simulators/data/zoom/README.md`](../../../simulators/data/zoom/README.md). Guía: [`docs/integracion/zoom-simulador.md`](../../../docs/integracion/zoom-simulador.md).
+- Modos de tiempo `Real` y `Escalado` (este nunca supera `FinEfectivo`); marcadores `{matriculado:N}` (si faltan matriculados, el participante se omite); generador aleatorio reproducible (`GeneradorEventosAleatorios`, `new Random(semilla)`, máximo 500 eventos).
+- **Sin reglas de ingesta:** entrega duplicados, desorden y eventos fuera de horario tal cual; el motor de Application decide.
+- Errores: `ProveedorReunionException(codigo, mensaje)` con mensaje seguro y `Codigo` (constantes de la propia excepción: `ESCENARIO_NO_ENCONTRADO`, `LECTURA_FALLIDA`, `FORMATO_INVALIDO`, `PARAMETROS_INVALIDOS`, `CONTEXTO_INVALIDO`). Los participantes omitidos por falta de matriculados se informan en `LoteEventosReunion.ParticipantesOmitidos`.
+- Configuración `Integrations:Zoom:RutaDatos` (por defecto `simulators/data/zoom`), con la misma resolución que Canvas. `ZoomSimulatorOptionsValidator` (con `ValidateOnStart`) solo exige una ruta no vacía, de hasta 260 caracteres y sin caracteres no válidos. `ZoomSimulatorStartupCheck` advierte si falta la carpeta de escenarios, **sin bloquear** el arranque.
+- Seguridad de la ruta: el nombre del escenario solo admite `[a-z0-9-]{1,50}` y el archivo resultante debe quedar dentro de la carpeta de escenarios.

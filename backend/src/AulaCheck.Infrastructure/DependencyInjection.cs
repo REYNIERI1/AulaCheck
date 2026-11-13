@@ -57,6 +57,9 @@ public static class DependencyInjection
         services.AddScoped<IAuditoriaSesionesRepository, AuditoriaSesionesRepository>();
         services.AddScoped<IEjecucionSerializada, EjecucionSerializadaSqlServer>();
 
+        // Ingesta de eventos de reunión (Fase 7; hoy, de un simulador): comparte el DbContext de la petición.
+        services.AddScoped<IIngestaZoomRepository, IngestaZoomRepository>();
+
         return services;
     }
 }

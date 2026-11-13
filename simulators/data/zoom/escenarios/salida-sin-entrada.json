@@ -1,0 +1,15 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "salida-sin-entrada",
+  "descripcion": "Datos simulados. Una salida sin ingreso previo, una segunda salida tras cerrar el intervalo y un participante normal de control.",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 30 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 50 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 60 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 90 } }
+  ]
+}

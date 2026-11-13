@@ -40,7 +40,7 @@ public sealed class AuditoriaSesionesController(AuditoriaSesionesService auditor
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La asignatura debe ser un identificador mayor que cero.")] int? asignaturaId = null,
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La sesión debe ser un identificador mayor que cero.")] int? sesionId = null,
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El usuario debe ser un identificador mayor que cero.")] int? usuarioId = null,
-        [FromQuery, RegularExpression(MapeoSesiones.PatronAccion, ErrorMessage = "La acción debe ser 'Creada', 'Modificada', 'Iniciada', 'Finalizada' o 'Cancelada'.")] string? accion = null,
+        [FromQuery, RegularExpression(MapeoSesiones.PatronAccion, ErrorMessage = "La acción debe ser 'Creada', 'Modificada', 'Iniciada', 'Finalizada', 'Cancelada' o 'ParticipanteVinculado'.")] string? accion = null,
         [FromQuery, ConZonaHoraria] DateTime? desde = null,
         [FromQuery, ConZonaHoraria] DateTime? hasta = null,
         CancellationToken cancellationToken = default)

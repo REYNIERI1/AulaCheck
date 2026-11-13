@@ -1,0 +1,18 @@
+# Registro de pendientes (revisión integral en la Fase 13)
+
+Lo mantiene el arquitecto. Reúne decisiones abiertas, limitaciones conocidas y mejoras **no bloqueantes**. Ninguna impidió cerrar su fase.
+
+| Id | Origen | Pendiente | Tipo | Estado |
+|---|---|---|---|---|
+| P-01 | Fase 4 (ADR 0003) | Mitigación de la enumeración de cuentas en el login | Seguridad, decisión del usuario | Abierto |
+| P-02 | Fase 4 | Refresh token (hoy el token dura 60 min y luego hay que volver a iniciar sesión) | Funcionalidad | Abierto |
+| P-03 | Fases 4–5 | Cuentas de usuario para los estudiantes creados por CRUD o importados de Canvas (hoy no tienen usuario) | Funcionalidad, decisión del usuario | Abierto |
+| P-04 | Fase 5 (O5-3) | Un vínculo externo huérfano (solo posible con un borrado por SQL) deja la entidad omitida. Hay recuperación manual documentada en `docs/integracion/canvas-vinculos-huerfanos.md` | Operación | Mitigado |
+| P-05 | Fase 5 (O5-4) | El texto "Interrumpida" de las ejecuciones concurrentes de la bitácora puede confundir | Usabilidad | Abierto |
+| P-06 | Fases 4–7 | Con menos de ~1 GB de memoria libre, SQL Server pagina y la suite de integración sufre tiempos de espera | Entorno | Abierto |
+| P-07 | Fase 6 (O6-5) | Reasignar el docente de una asignatura no reubica sus sesiones; los conflictos usan el docente actual | Limitación conocida | Abierto |
+| P-08 | Fase 6 | Edición o cancelación en bloque de una serie recurrente; feriados | Funcionalidad | Abierto |
+| P-09 | Fase 6 (O6-1) | Pérdida del acuse del COMMIT: responde 409 en vez de confirmar el éxito (no se implementó `verifySucceeded`) | Robustez | Aceptado |
+| P-10 | Fase 7 | Deshacer una vinculación manual de participante | Funcionalidad | Abierto |
+| P-11 | Fase 7 → 8 | Eventos que llegan con la asistencia ya procesada: se rechazarán (`ASISTENCIA_PROCESADA`) y necesitarán un reproceso explícito | Diseño, implementación en la Fase 8 | Abierto |
+| P-12 | Fase 7 | Webhook real de Zoom (firma, verificación de URL); hoy la ingesta genérica es solo para el Administrador con JWT | Integración futura | Abierto |

@@ -1,0 +1,19 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "llegada-tarde",
+  "descripcion": "Datos simulados. Dos matriculados llegan puntuales y tres llegan después de la tolerancia (minutos 20, 35 y 60); todos salen al final.",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 1 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 20 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 35 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0005", "user_name": "{matriculado:5}", "email": "{matriculado:5}" }, "offset_minutes": 60 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0004", "user_name": "{matriculado:4}", "email": "{matriculado:4}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0005", "user_name": "{matriculado:5}", "email": "{matriculado:5}" }, "offset_minutes": 90 } }
+  ]
+}

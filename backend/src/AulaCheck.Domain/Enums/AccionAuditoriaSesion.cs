@@ -17,4 +17,10 @@ public enum AccionAuditoriaSesion
 
     /// <summary>La sesión pasó a <see cref="EstadoSesion.Cancelada"/>.</summary>
     Cancelada = 5,
+
+    /// <summary>
+    /// Fase 7: el docente o el Administrador vinculó a mano un participante no identificado de la reunión con un
+    /// estudiante. Se persiste como <c>ParticipanteVinculado</c> (21 caracteres; la columna pasa a <c>nvarchar(30)</c>).
+    /// </summary>
+    ParticipanteVinculado = 6,
 }

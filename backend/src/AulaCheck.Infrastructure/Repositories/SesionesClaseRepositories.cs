@@ -372,6 +372,35 @@ internal sealed class SesionesClaseRepository(AulaCheckDbContext db) : ISesiones
         }
     }
 
+    /// <inheritdoc />
+    public Task<bool> PedirBloqueoAdicionalAsync(string recurso, TimeSpan espera, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(recurso);
+        ArgumentOutOfRangeException.ThrowIfLessThan(espera, TimeSpan.Zero);
+        if (db.Database.CurrentTransaction is null)
+        {
+            // Un bloqueo de dueño Transaction fuera de una transacción no protegería nada.
+            throw new InvalidOperationException("El bloqueo adicional solo se puede pedir dentro de una transacción.");
+        }
+
+        var milisegundos = (int)Math.Min(espera.TotalMilliseconds, int.MaxValue);
+        return BloqueoAplicacionSqlServer.PedirAsync(db, recurso, milisegundos, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CerrarParticipacionesAbiertasAsync(int sesionId, DateTime finRealUtc, CancellationToken cancellationToken = default)
+    {
+        // Las abiertas que empiezan en el fin (o después) quedarían con duración cero: se eliminan, como en la
+        // reconstrucción de intervalos. Las demás se cierran en FinRealUtc.
+        var eliminadas = await db.Participaciones
+            .Where(p => p.SesionClaseId == sesionId && p.SalidaUtc == null && p.EntradaUtc >= finRealUtc)
+            .ExecuteDeleteAsync(cancellationToken);
+        var cerradas = await db.Participaciones
+            .Where(p => p.SesionClaseId == sesionId && p.SalidaUtc == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.SalidaUtc, (DateTime?)finRealUtc), cancellationToken);
+        return eliminadas + cerradas;
+    }
+
     private static DateTime Utc(DateTime fecha) => DateTime.SpecifyKind(fecha, DateTimeKind.Utc);
 
     /// <summary>2601/2627, directa o envuelta por EF Core.</summary>

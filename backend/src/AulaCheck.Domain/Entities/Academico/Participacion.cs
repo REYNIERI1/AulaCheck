@@ -58,4 +58,22 @@ public class Participacion : Entity<long>
 
         SalidaUtc = salidaUtc;
     }
+
+    /// <summary>
+    /// Fija la salida al conciliar con los intervalos recalculados (Fase 7). A diferencia de
+    /// <see cref="RegistrarSalida"/>, admite <c>null</c>: un intervalo cerrado puede volver a quedar abierto si, por
+    /// ejemplo, una vinculación manual lo une con un intervalo abierto de otro participante del mismo estudiante.
+    /// La entrada no cambia: una entrada distinta es otra participación.
+    /// </summary>
+    /// <exception cref="ArgumentException">Si la salida es anterior a la entrada.</exception>
+    public void ActualizarSalida(DateTime? salidaUtc)
+    {
+        if (salidaUtc is null)
+        {
+            SalidaUtc = null;
+            return;
+        }
+
+        RegistrarSalida(salidaUtc.Value);
+    }
 }

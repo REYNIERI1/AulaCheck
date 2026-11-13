@@ -87,9 +87,9 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
         Assert.Equal(1, InsertarUsuarioRaw(rol));
     }
 
-    /// <summary>REGRESIÓN D-02: existen exactamente 10 CHECK de enums (9 + CK_AuditoriaSesiones_Accion de la Fase 6), todos binarios, habilitados y confiables.</summary>
+    /// <summary>REGRESIÓN D-02: existen exactamente 12 CHECK de enums (9 + CK_AuditoriaSesiones_Accion de la Fase 6 + Resultado y Anomalia de EventosParticipante de la Fase 7), todos binarios, habilitados y confiables.</summary>
     [Fact]
-    public void Regresion_D02_HayDiezCheckDeEnumsBinariosYConfiables()
+    public void Regresion_D02_HayDoceCheckDeEnumsBinariosYConfiables()
     {
         var esperados = new[]
         {
@@ -97,6 +97,8 @@ public sealed class RestriccionesCheckTests(AislamientoFixture fixture) : Prueba
             "CK_AjustesAsistencia_EstadoNuevo",
             "CK_Asistencias_Estado",
             "CK_AuditoriaSesiones_Accion",
+            "CK_EventosParticipante_Anomalia",
+            "CK_EventosParticipante_Resultado",
             "CK_EventosParticipante_TipoEvento",
             "CK_Matriculas_Estado",
             "CK_SesionesClase_Estado",

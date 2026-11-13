@@ -1,0 +1,19 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "no-identificados",
+  "descripcion": "Datos simulados. Dos matriculados identificados por correo, un invitado con correo ficticio desconocido, un dispositivo sin correo y un matriculado que entra sin correo (se puede vincular manualmente).",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0101", "user_name": "Invitado Externo 01", "email": "invitado01@invitado.zoom.test" }, "offset_minutes": 5 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0102", "user_name": "Dispositivo sin nombre", "email": null }, "offset_minutes": 10 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0103", "user_name": "{matriculado:3}", "email": null }, "offset_minutes": 3 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0101", "user_name": "Invitado Externo 01", "email": "invitado01@invitado.zoom.test" }, "offset_minutes": 80 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0103", "user_name": "{matriculado:3}", "email": null }, "offset_minutes": 85 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0102", "user_name": "Dispositivo sin nombre", "email": null }, "offset_minutes": 90 } }
+  ]
+}

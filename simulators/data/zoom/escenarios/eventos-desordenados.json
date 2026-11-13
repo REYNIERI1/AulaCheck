@@ -1,0 +1,17 @@
+{
+  "simulado": true,
+  "proveedor": "ZoomSimulator",
+  "nombre": "eventos-desordenados",
+  "descripcion": "Datos simulados. Los eventos llegan en orden no cronológico (salidas antes que sus ingresos en el archivo); una reconexión.",
+  "duracionNominalMinutos": 90,
+  "eventos": [
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 45 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 70 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 40 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0002", "user_name": "{matriculado:2}", "email": "{matriculado:2}" }, "offset_minutes": 0 } },
+    { "event": "meeting.participant_left", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 90 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0003", "user_name": "{matriculado:3}", "email": "{matriculado:3}" }, "offset_minutes": 10 } },
+    { "event": "meeting.participant_joined", "payload": { "participant": { "id": "SIM-P-0001", "user_name": "{matriculado:1}", "email": "{matriculado:1}" }, "offset_minutes": 0 } }
+  ]
+}

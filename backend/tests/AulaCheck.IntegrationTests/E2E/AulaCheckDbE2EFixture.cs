@@ -58,7 +58,7 @@ public sealed class E2ETraceApiFactory : ApiFactoryBase
 /// <summary>
 /// Fixture de la colección E2E:
 /// - adquiere el bloqueo entre procesos compartido con AulaCheck.DatabaseTests;
-/// - lee los conteos de las 15 tablas (13 + seguridad.TokensRevocados de la Fase 4 + academico.AuditoriaSesiones de la Fase 6) al empezar y exige que sean iguales al terminar;
+/// - lee los conteos de las 16 tablas (13 + TokensRevocados de la Fase 4 + AuditoriaSesiones de la Fase 6 + VinculosParticipante de la Fase 7) al empezar y exige que sean iguales al terminar;
 /// - crea usuarios TEMPORALES propios (<c>qa-&lt;guid&gt;@qa.aulacheck.test</c>, nombre <c>[QA] ...</c>) y los BORRA siempre,
 ///   incluso si la prueba falla (cada prueba usa try/finally y, además, el fixture borra cualquier resto al final).
 /// </summary>
@@ -75,7 +75,7 @@ public sealed class AulaCheckDbE2EFixture : IAsyncLifetime
         "seguridad.Usuarios", "academico.Docentes", "academico.Estudiantes", "academico.Asignaturas",
         "academico.Matriculas", "academico.SesionesClase", "academico.Participaciones", "academico.Asistencias",
         "academico.AjustesAsistencia", "integracion.VinculosExternos", "integracion.ReunionesVirtuales",
-        "integracion.EventosParticipante", "integracion.Sincronizaciones", "seguridad.TokensRevocados", "academico.AuditoriaSesiones",
+        "integracion.EventosParticipante", "integracion.Sincronizaciones", "seguridad.TokensRevocados", "academico.AuditoriaSesiones", "integracion.VinculosParticipante",
     ];
 
     private FileStream? _bloqueo;
@@ -178,6 +178,7 @@ public sealed class AulaCheckDbE2EFixture : IAsyncLifetime
 
         // Fase 4: la FK de TokensRevocados es NO ACTION; primero se borran los tokens revocados del usuario temporal.
         // Fase 6: la auditoría de sesiones que registró el usuario temporal (FK NO ACTION).
+        await db.VinculosParticipante.Where(v => v.UsuarioId == id).ExecuteDeleteAsync(); // Fase 7
         await db.AuditoriaSesiones.Where(a => a.UsuarioId == id).ExecuteDeleteAsync();
         await db.TokensRevocados.Where(t => t.UsuarioId == id).ExecuteDeleteAsync();
         await db.Usuarios.Where(u => u.Id == id).ExecuteDeleteAsync();
@@ -211,9 +212,17 @@ public sealed class AulaCheckDbE2EFixture : IAsyncLifetime
             DECLARE @e TABLE (Id int PRIMARY KEY);
             INSERT INTO @a SELECT Id FROM academico.Asignaturas WHERE {FiltroAsignaturasQa};
             INSERT INTO @e SELECT Id FROM academico.Estudiantes WHERE {FiltroEstudiantesQa};
-            -- Fase 6: auditoría → sesiones de las asignaturas [QA] (FK NO ACTION; índice filtrado: QUOTED_IDENTIFIER ON).
-            DELETE FROM academico.AuditoriaSesiones WHERE SesionClaseId IN (SELECT s.Id FROM academico.SesionesClase s WHERE s.AsignaturaId IN (SELECT Id FROM @a));
-            DELETE FROM academico.SesionesClase WHERE AsignaturaId IN (SELECT Id FROM @a);
+            -- Fase 7 y 6: datos de Zoom y auditoría de las sesiones de las asignaturas [QA], y los que referencian a
+            -- fichas [QA], en el orden de las FK NO ACTION: VinculosParticipante → EventosParticipante →
+            -- ReunionesVirtuales → Participaciones → AuditoriaSesiones → SesionesClase (QUOTED_IDENTIFIER ON).
+            DECLARE @s TABLE (Id int PRIMARY KEY);
+            INSERT INTO @s SELECT Id FROM academico.SesionesClase WHERE AsignaturaId IN (SELECT Id FROM @a);
+            DELETE FROM integracion.VinculosParticipante WHERE ReunionVirtualId IN (SELECT r.Id FROM integracion.ReunionesVirtuales r WHERE r.SesionClaseId IN (SELECT Id FROM @s)) OR EstudianteId IN (SELECT Id FROM @e);
+            DELETE FROM integracion.EventosParticipante WHERE ReunionVirtualId IN (SELECT r.Id FROM integracion.ReunionesVirtuales r WHERE r.SesionClaseId IN (SELECT Id FROM @s));
+            DELETE FROM integracion.ReunionesVirtuales WHERE SesionClaseId IN (SELECT Id FROM @s);
+            DELETE FROM academico.Participaciones WHERE SesionClaseId IN (SELECT Id FROM @s);
+            DELETE FROM academico.AuditoriaSesiones WHERE SesionClaseId IN (SELECT Id FROM @s);
+            DELETE FROM academico.SesionesClase WHERE Id IN (SELECT Id FROM @s);
             DELETE FROM academico.Matriculas WHERE AsignaturaId IN (SELECT Id FROM @a) OR EstudianteId IN (SELECT Id FROM @e);
             DECLARE @m int = @@ROWCOUNT;
             DELETE FROM academico.Asignaturas WHERE Id IN (SELECT Id FROM @a);
@@ -294,6 +303,7 @@ public sealed class AulaCheckDbE2EFixture : IAsyncLifetime
             return 0;
         }
 
+        await db.VinculosParticipante.Where(v => ids.Contains(v.UsuarioId)).ExecuteDeleteAsync(); // Fase 7, FK NO ACTION
         await db.AuditoriaSesiones.Where(a => ids.Contains(a.UsuarioId)).ExecuteDeleteAsync(); // Fase 6, FK NO ACTION
         await db.TokensRevocados.Where(t => ids.Contains(t.UsuarioId)).ExecuteDeleteAsync(); // FK NO ACTION
         return await db.Usuarios.Where(u => ids.Contains(u.Id)).ExecuteDeleteAsync();

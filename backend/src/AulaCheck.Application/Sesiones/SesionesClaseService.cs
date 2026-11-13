@@ -745,6 +745,14 @@ public sealed partial class SesionesClaseService(
 
     private async Task<Resultado<bool>> FinalizarEnBloqueoAsync(int id, int docenteId, Solicitante solicitante, CancellationToken ct)
     {
+        // Fase 7: después del bloqueo del docente se toma el de la ingesta de la sesión (orden docente → sesión; la
+        // ingesta nunca toma el del docente, así que no hay ciclos). Así ningún lote se procesa con la sesión a medio
+        // finalizar y las participaciones abiertas se cierran en la misma transacción.
+        if (!await sesiones.PedirBloqueoAdicionalAsync(Zoom.CodigosZoom.RecursoBloqueo(id), EsperaBloqueo, ct))
+        {
+            return Resultado<bool>.Conflicto(MensajeOperacionConcurrente, CodigosSesion.OperacionConcurrente);
+        }
+
         var acceso = await sesiones.ObtenerAccesoAsync(id, ct);
         if (acceso is null)
         {
@@ -769,6 +777,9 @@ public sealed partial class SesionesClaseService(
         {
             return await TransicionFallidaAsync(id, ct);
         }
+
+        // Fase 7 (regla 9): las participaciones abiertas se cierran en FinRealUtc, en la misma transacción.
+        await sesiones.CerrarParticipacionesAbiertasAsync(id, fin, ct);
 
         sesiones.AgregarAuditoria(new AuditoriaSesion(id, AccionAuditoriaSesion.Finalizada, solicitante.UsuarioId, ahora, DetalleAuditoriaSesion.Finalizada(fin)));
         return await GuardarAsync<bool>(MensajeSesionNoEncontrada, ct) ?? Resultado<bool>.Ok(true);

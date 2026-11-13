@@ -43,8 +43,8 @@ public sealed record UsuarioAuditoriaResponse(int Id, string NombreCompleto, str
 }
 
 /// <summary>
-/// <c>AuditoriaSesionDto</c>. <c>Accion</c>: <c>Creada</c>, <c>Modificada</c>, <c>Iniciada</c>, <c>Finalizada</c> o
-/// <c>Cancelada</c>. <c>Detalle</c> es un objeto JSON (o <c>null</c>).
+/// <c>AuditoriaSesionDto</c>. <c>Accion</c>: <c>Creada</c>, <c>Modificada</c>, <c>Iniciada</c>, <c>Finalizada</c>,
+/// <c>Cancelada</c> o <c>ParticipanteVinculado</c> (Fase 7). <c>Detalle</c> es un objeto JSON (o <c>null</c>).
 /// </summary>
 public sealed record AuditoriaSesionResponse(
     long Id,
