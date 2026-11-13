@@ -217,6 +217,9 @@ public sealed class AulaCheckDbE2EFixture : IAsyncLifetime
             -- ReunionesVirtuales → Participaciones → AuditoriaSesiones → SesionesClase (QUOTED_IDENTIFIER ON).
             DECLARE @s TABLE (Id int PRIMARY KEY);
             INSERT INTO @s SELECT Id FROM academico.SesionesClase WHERE AsignaturaId IN (SELECT Id FROM @a);
+            -- Fase 8: asistencia (AjustesAsistencia → Asistencias) de las sesiones [QA] y de las fichas [QA].
+            DELETE FROM academico.AjustesAsistencia WHERE AsistenciaId IN (SELECT Id FROM academico.Asistencias WHERE SesionClaseId IN (SELECT Id FROM @s) OR EstudianteId IN (SELECT Id FROM @e));
+            DELETE FROM academico.Asistencias WHERE SesionClaseId IN (SELECT Id FROM @s) OR EstudianteId IN (SELECT Id FROM @e);
             DELETE FROM integracion.VinculosParticipante WHERE ReunionVirtualId IN (SELECT r.Id FROM integracion.ReunionesVirtuales r WHERE r.SesionClaseId IN (SELECT Id FROM @s)) OR EstudianteId IN (SELECT Id FROM @e);
             DELETE FROM integracion.EventosParticipante WHERE ReunionVirtualId IN (SELECT r.Id FROM integracion.ReunionesVirtuales r WHERE r.SesionClaseId IN (SELECT Id FROM @s));
             DELETE FROM integracion.ReunionesVirtuales WHERE SesionClaseId IN (SELECT Id FROM @s);

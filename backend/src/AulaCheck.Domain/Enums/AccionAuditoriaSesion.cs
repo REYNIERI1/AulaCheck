@@ -23,4 +23,10 @@ public enum AccionAuditoriaSesion
     /// estudiante. Se persiste como <c>ParticipanteVinculado</c> (21 caracteres; la columna pasa a <c>nvarchar(30)</c>).
     /// </summary>
     ParticipanteVinculado = 6,
+
+    /// <summary>Fase 8: se procesó la asistencia de la sesión (<c>Finalizada → Procesada</c>).</summary>
+    AsistenciaProcesada = 7,
+
+    /// <summary>Fase 8: se recalculó la asistencia de una sesión ya procesada (conserva los ajustes manuales).</summary>
+    AsistenciaRecalculada = 8,
 }

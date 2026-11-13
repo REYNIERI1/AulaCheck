@@ -86,6 +86,52 @@ public class Asistencia : Entity
     /// <summary>Historial de ajustes manuales (auditoría).</summary>
     public ICollection<AjusteAsistencia> Ajustes { get; private set; } = new List<AjusteAsistencia>();
 
+    /// <summary>Máximo de <see cref="MinutosConectado"/> (columna <c>decimal(7,2)</c>).</summary>
+    public const decimal MinutosMaximos = 99999.99m;
+
+    /// <summary>
+    /// Fase 8: aplica un cálculo del motor de asistencia. Si la fila tiene un ajuste manual, conserva
+    /// <see cref="Estado"/> y <see cref="EsAjusteManual"/> y solo actualiza las métricas. <see cref="CalculadoEnUtc"/>
+    /// solo cambia si cambió algún valor (recálculo idempotente). Se valida todo antes de asignar nada.
+    /// </summary>
+    /// <returns><c>true</c> si cambió algún valor.</returns>
+    /// <exception cref="ArgumentException">Si algún valor está fuera de rango.</exception>
+    public bool AplicarCalculo(
+        EstadoAsistencia estadoCalculado,
+        DateTime? primeraEntradaUtc,
+        DateTime? ultimaSalidaUtc,
+        decimal minutosConectado,
+        decimal porcentajeConexion,
+        int numeroReconexiones,
+        DateTime calculadoEnUtc)
+    {
+        Guard.Enum(estadoCalculado, nameof(estadoCalculado));
+        Guard.Rango(minutosConectado, 0m, MinutosMaximos, nameof(minutosConectado));
+        Guard.Rango(porcentajeConexion, 0m, 100m, nameof(porcentajeConexion));
+        Guard.Rango(numeroReconexiones, 0, int.MaxValue, nameof(numeroReconexiones));
+
+        var estado = EsAjusteManual ? Estado : estadoCalculado;
+        var cambia = Estado != estado
+            || PrimeraEntradaUtc != primeraEntradaUtc
+            || UltimaSalidaUtc != ultimaSalidaUtc
+            || MinutosConectado != minutosConectado
+            || PorcentajeConexion != porcentajeConexion
+            || NumeroReconexiones != numeroReconexiones;
+        if (!cambia)
+        {
+            return false;
+        }
+
+        Estado = estado;
+        PrimeraEntradaUtc = primeraEntradaUtc;
+        UltimaSalidaUtc = ultimaSalidaUtc;
+        MinutosConectado = minutosConectado;
+        PorcentajeConexion = porcentajeConexion;
+        NumeroReconexiones = numeroReconexiones;
+        CalculadoEnUtc = calculadoEnUtc;
+        return true;
+    }
+
     /// <summary>
     /// Cambia manualmente el estado de la asistencia y deja constancia en <see cref="Ajustes"/>.
     /// </summary>

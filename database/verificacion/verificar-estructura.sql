@@ -271,6 +271,20 @@ IF COL_LENGTH(N'integracion.EventosParticipante', N'Resultado') IS NOT NULL
           SELECT N''VinculosParticipante'', COUNT(*), NULL, NULL, NULL FROM integracion.VinculosParticipante;');
 GO
 
+-- Fase 8: CK_AuditoriaSesiones_Accion agrega AsistenciaProcesada y AsistenciaRecalculada (migración
+-- Fase8AuditoriaAsistencia). Esperado: Existe = 1, NoConfiable = 0, EnumEstricto = 1, ValoresPresentes = 8.
+PRINT N'== CHECK de AuditoriaSesiones.Accion (Fase 8) ==';
+SELECT v.Objeto,
+       CASE WHEN cc.name IS NOT NULL THEN 1 ELSE 0 END AS Existe,
+       cc.is_not_trusted AS NoConfiable,
+       CASE WHEN cc.definition LIKE N'%COLLATE Latin1_General_100_BIN2%' AND cc.definition LIKE N'%datalength%rtrim%' THEN 1 ELSE 0 END AS EnumEstricto,
+       (SELECT COUNT(*) FROM (VALUES (N'Creada'), (N'Modificada'), (N'Iniciada'), (N'Finalizada'), (N'Cancelada'),
+                                     (N'ParticipanteVinculado'), (N'AsistenciaProcesada'), (N'AsistenciaRecalculada')) a(Valor)
+        WHERE cc.definition LIKE N'%N''' + a.Valor + N'''%') AS ValoresPresentes
+FROM (VALUES (N'CK_AuditoriaSesiones_Accion')) v(Objeto)
+LEFT JOIN sys.check_constraints cc ON cc.parent_object_id = OBJECT_ID(N'academico.AuditoriaSesiones') AND cc.name = v.Objeto;
+GO
+
 PRINT N'== Índices (PK, UNIQUE, filtrados y no únicos) ==';
 SELECT OBJECT_SCHEMA_NAME(i.object_id) + N'.' + OBJECT_NAME(i.object_id) AS Tabla,
        i.name AS Indice, i.is_primary_key AS EsPK, i.is_unique AS EsUnico,

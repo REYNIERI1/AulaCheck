@@ -15,4 +15,6 @@ Lo mantiene el arquitecto. Reúne decisiones abiertas, limitaciones conocidas y 
 | P-09 | Fase 6 (O6-1) | Pérdida del acuse del COMMIT: responde 409 en vez de confirmar el éxito (no se implementó `verifySucceeded`) | Robustez | Aceptado |
 | P-10 | Fase 7 | Deshacer una vinculación manual de participante | Funcionalidad | Abierto |
 | P-11 | Fase 7 → 8 | Eventos que llegan con la asistencia ya procesada: se rechazarán (`ASISTENCIA_PROCESADA`) y necesitarán un reproceso explícito | Diseño, implementación en la Fase 8 | Abierto |
+| P-13 | Fase 8 | Revertir un ajuste manual de asistencia al cálculo automático | Funcionalidad | Abierto |
+| P-14 | Fase 8 | Vincular participantes no identificados con la sesión ya `Procesada` (hoy hay que hacerlo antes de procesar) | Funcionalidad | Abierto |
 | P-12 | Fase 7 | Webhook real de Zoom (firma, verificación de URL); hoy la ingesta genérica es solo para el Administrador con JWT | Integración futura | Abierto |

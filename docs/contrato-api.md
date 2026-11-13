@@ -789,6 +789,100 @@ public sealed record ParametrosGeneracion(int Semilla, int Participantes, int Po
 - Deshacer una vinculación manual.
 - Varias reuniones por sesión.
 
+## Fase 8 – Motor de asistencia y ajustes manuales
+
+### Motor (función pura `MotorAsistencia`, en Application)
+- **Ventana:** el horario **real** `[InicioRealUtc, FinRealUtc]`. Nunca se usa el programado. `Duración = FinReal − InicioReal` (minutos con decimales).
+- **Universo:** estudiantes con **matrícula Activa** en la asignatura al procesar ∪ estudiantes con participaciones en la sesión.
+- **Por estudiante:**
+  1. Se recortan los intervalos a la ventana; un intervalo abierto se cierra en `FinReal`.
+  2. Se unen los que se solapan o se tocan (sin duplicar minutos).
+  3. `MinutosConectado` = suma, redondeada a 2 decimales.
+  4. `PorcentajeConexion` = `min(100, round(minutos / duración × 100, 2))`.
+  5. `PrimeraEntradaUtc` y `UltimaSalidaUtc` se toman ya recortadas; son `NULL` si el estudiante no tuvo conexión.
+  6. `NumeroReconexiones` = intervalos unidos − 1 (mínimo 0).
+- **Estado, en este orden:**
+  1. `PorcentajeConexion < PorcentajeMinimo` → **Ausente**.
+  2. `PrimeraEntrada > InicioReal + ToleranciaMinutos` → **Tarde**.
+  3. Cualquier otro caso → **Presente**.
+  - Las comparaciones son estrictas: llegar exactamente en el límite de tolerancia es Presente; tener exactamente el porcentaje mínimo no es Ausente.
+  - **Justificado** solo se asigna por ajuste manual.
+- **Parámetros:** se usan `ToleranciaMinutos` y `PorcentajeMinimo` **de la sesión**, nunca los predeterminados de la asignatura.
+- **Sin conexión:** Ausente con 0 %. **Duración 0:** todos Ausente con 0 %, explicación `SESION_SIN_DURACION`.
+- **Explicación** (en el DTO, derivada de los valores guardados): `{ codigo, texto }`, con `codigo` ∈ `SIN_CONEXION`, `PORCENTAJE_INSUFICIENTE`, `LLEGADA_TARDIA`, `CUMPLE`, `SESION_SIN_DURACION`, `AJUSTE_MANUAL`.
+  - El texto da las cifras, por ejemplo "Conexión del 68,00 % (mínimo 75 %)" o "Llegó 12,5 min después del inicio (tolerancia 10 min)".
+  - Si la fila tiene un ajuste manual, se informan el estado ajustado y también el cálculo automático.
+
+### Reglas de proceso
+- **Procesar** (`Finalizada → Procesada`, solo manual):
+  - Exige `ahora ≥ FinReal + Zoom:MargenEventosTardiosMinutos` (15); si no → 422 `MARGEN_EVENTOS_PENDIENTE`, informando a partir de cuándo se puede.
+  - **Sesión corta** (duración real < `Asistencia:DuracionMinimaMinutos`, 5): exige `confirmarSesionCorta: true` y el rol **Administrador**.
+    - Un Docente → 422 `SESION_CORTA_REQUIERE_ADMINISTRADOR`.
+    - El Administrador sin la confirmación → 422 `SESION_CORTA_REQUIERE_CONFIRMACION`.
+    - Nunca se cambia al horario programado.
+  - Otro estado → 409 `TRANSICION_NO_PERMITIDA` con `estadoActual`. Repetir el proceso → 409.
+- **Vista previa:** calcula **sin escribir nada**.
+  - Admite sesiones `Finalizada` (también dentro del margen, con `advertencias: ["MARGEN_EVENTOS_PENDIENTE"]`) y `Procesada` (muestra lo que haría un recálculo, sin tocar los ajustes manuales).
+  - Otro estado → 422 `SESION_NO_FINALIZADA`.
+- **Recalcular:** solo en `Procesada`.
+  - Recalcula todas las filas del universo:
+    - inserta las nuevas;
+    - en las automáticas, actualiza el estado y las métricas si cambian;
+    - en las **manuales**, conserva estado y `EsAjusteManual` y actualiza solo las métricas;
+    - las filas de estudiantes que ya no están en el universo se conservan sin cambios.
+  - Respuesta: `{ totales, nuevas, actualizadas, sinCambios, manualesConservadas, cambiosDeEstado: [{ estudianteId, anterior, nuevo }] }`.
+  - **Idempotente:** un segundo recálculo da 0 cambios. `CalculadoEnUtc` solo cambia en las filas modificadas.
+- **Ajuste manual** (solo en `Procesada`):
+  - `{ estado: Presente|Tarde|Ausente|Justificado, motivo (1–500, obligatorio) }`;
+  - el mismo estado que el actual → 422 `ESTADO_SIN_CAMBIO`;
+  - en una transacción: `Estado`, `EsAjusteManual = 1` y una fila en `AjustesAsistencia` (anterior, nuevo, motivo, usuario y fecha UTC);
+  - se permiten ajustes sucesivos, todos auditados.
+- **Concurrencia:** procesar, recalcular y ajustar toman `sp_getapplock` `AulaCheck:Zoom:Sesion:{id}`, el mismo bloqueo de la ingesta, con espera de 10 s → si se agota, 409 `OPERACION_CONCURRENTE`.
+  - La transición es atómica: `UPDATE … WHERE Estado = 'Finalizada'`.
+  - Las filas, la transición y la auditoría van en una sola transacción.
+- **Auditoría de sesión:** `AuditoriaSesiones` agrega las acciones `AsistenciaProcesada` y `AsistenciaRecalculada`. El `Detalle` lleva los totales, `confirmarSesionCorta` y los cambios de estado (solo Id), sin datos personales.
+- **Eventos posteriores al proceso:** la Fase 7 ya los rechaza (`ASISTENCIA_PROCESADA`). El recálculo usa las participaciones vigentes; no reabre la ingesta (P-11).
+
+### DTO
+- `AsistenciaDto = { estudianteId, numeroCuenta, nombreCompleto, estado, primeraEntradaUtc|null, ultimaSalidaUtc|null, minutosConectado, porcentajeConexion, numeroReconexiones, esAjusteManual, calculadoEnUtc, explicacion: { codigo, texto } }`
+- `ResumenAsistenciaDto = { sesionId, estadoSesion, duracionRealMinutos, toleranciaMinutos, porcentajeMinimo, total, presentes, tardes, ausentes, justificados, porcentajeAsistencia, porcentajeAsistenciaConJustificados }`
+  - `porcentajeAsistencia = (presentes + tardes) / total × 100`;
+  - `porcentajeAsistenciaConJustificados = (presentes + tardes + justificados) / total × 100`;
+  - con total 0, ambos son 0.
+- `AjusteAsistenciaDto = { id, estadoAnterior, estadoNuevo, motivo, usuario: { id, nombreCompleto, rol }, fechaUtc }`
+- `MiAsistenciaDto` (Estudiante) = `{ sesionId, asignatura: { id, codigo, nombre }, titulo, inicioRealUtc, estado, porcentajeConexion, minutosConectado, esAjusteManual, explicacion }`. **No** incluye el motivo de los ajustes.
+
+### Endpoints
+| Método y ruta | Roles | Respuestas |
+|---|---|---|
+| `GET /api/sesiones/{id}/asistencia/vista-previa` | Administrador · Docente (dueño) | 200 `{ resumen, filas: [AsistenciaDto], advertencias }` · 404 · 422 |
+| `POST /api/sesiones/{id}/asistencia/procesar` | Administrador · Docente (dueño) | 200 `{ resumen, filas }` · 400 · 404 · 409 · 422 |
+| `POST /api/sesiones/{id}/asistencia/recalcular` | Administrador · Docente (dueño) | 200 resultado del recálculo · 404 · 409 · 422 (`SESION_NO_PROCESADA`) |
+| `GET /api/sesiones/{id}/asistencia` | Administrador · Docente (dueño) | 200 `[AsistenciaDto]` (orden por `NumeroCuenta`) · 404 · 422 (`SESION_NO_PROCESADA`) |
+| `GET /api/sesiones/{id}/asistencia/resumen` | Administrador · Docente (dueño) | 200 `ResumenAsistenciaDto` · 404 · 422 |
+| `PATCH /api/sesiones/{id}/asistencia/{estudianteId}` | Administrador · Docente (dueño) | 200 `AsistenciaDto` · 400 · 404 · 409 · 422 |
+| `GET /api/sesiones/{id}/asistencia/{estudianteId}/ajustes` | Administrador · Docente (dueño) | 200 `[AjusteAsistenciaDto]` (cronológico) · 404 |
+| `GET /api/estudiantes/me/asistencias` | **Estudiante** | 200 paginado `MiAsistenciaDto`, solo sesiones `Procesada` y solo las propias. Filtro `?asignaturaId=` |
+
+- **Cuerpos:** `procesar` acepta `{ confirmarSesionCorta?: bool }` o un cuerpo vacío. `PATCH`: `{ estado, motivo }`.
+- **Accesos:**
+  - el Estudiante recibe 403 en todos los endpoints salvo `me/asistencias`; Administrador y Docente reciben 403 en `me/asistencias`;
+  - un Docente sobre una sesión ajena → 404;
+  - anónimo → 401.
+- **Orden de comprobación:** 401/403 → 400 → 404 → 409 (estado de la sesión) → 422 → 409 (concurrencia).
+- **Logs:** sin nombres, correos ni motivos; solo Id y códigos.
+
+### Cambios de datos (migración `Fase8AuditoriaAsistencia`, aditiva)
+- El CHECK de `AuditoriaSesiones.Accion` agrega `AsistenciaProcesada` y `AsistenciaRecalculada` (caben en nvarchar(30)).
+- `Asistencias` y `AjustesAsistencia` se reutilizan sin cambios. `Observacion` no se usa: la explicación se deriva de los valores guardados.
+- Configuración nueva: `Asistencia:DuracionMinimaMinutos` (5), validada al arrancar.
+
+### Fuera de alcance (Fase 8)
+- Revertir un ajuste manual al cálculo automático (P-13).
+- Reabrir la ingesta después del proceso (P-11).
+- Vincular participantes con la sesión ya `Procesada` (P-14).
+- Reportes y CSV (Fase 9).
+
 ### Secretos
 - `Jwt:SigningKey` **no** se guarda en archivos versionados.
 - En desarrollo vive en `backend/src/AulaCheck.Api/appsettings.Development.local.json` (ignorado por Git), que genera `scripts/new-jwt-key.ps1`.

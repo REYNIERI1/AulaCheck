@@ -34,6 +34,14 @@ public enum ResultadoGuardado
     /// No se guardó nada.
     /// </summary>
     ClaveIdempotenciaDuplicada = 5,
+
+    /// <summary>
+    /// Fase 8 (D8-1): la base rechazó los cambios por una restricción CHECK (SQL Server 547 sobre una restricción
+    /// <c>CK_</c>). No es una carrera sino un dato que el dominio debió rechazar (o un esquema sin migrar): es un error
+    /// interno. Antes se informaba como <see cref="ReferenciaInvalida"/>; los servicios que no lo distinguen lo tratan
+    /// igual que antes (rama por defecto). No se guardó nada.
+    /// </summary>
+    RestriccionDatos = 6,
 }
 
 /// <summary>

@@ -242,7 +242,7 @@ namespace AulaCheck.Infrastructure.Persistence.Migrations
 
                     b.ToTable("AuditoriaSesiones", "academico", t =>
                         {
-                            t.HasCheckConstraint("CK_AuditoriaSesiones_Accion", "[Accion] COLLATE Latin1_General_100_BIN2 IN (N'Creada', N'Modificada', N'Iniciada', N'Finalizada', N'Cancelada', N'ParticipanteVinculado') AND DATALENGTH([Accion]) = DATALENGTH(RTRIM([Accion]))");
+                            t.HasCheckConstraint("CK_AuditoriaSesiones_Accion", "[Accion] COLLATE Latin1_General_100_BIN2 IN (N'Creada', N'Modificada', N'Iniciada', N'Finalizada', N'Cancelada', N'ParticipanteVinculado', N'AsistenciaProcesada', N'AsistenciaRecalculada') AND DATALENGTH([Accion]) = DATALENGTH(RTRIM([Accion]))");
                         });
                 });
 

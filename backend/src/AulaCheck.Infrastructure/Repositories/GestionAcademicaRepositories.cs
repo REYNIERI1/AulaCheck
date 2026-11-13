@@ -89,11 +89,12 @@ internal sealed class UnidadDeTrabajo(AulaCheckDbContext db) : IUnidadDeTrabajo
                 ? ResultadoGuardado.ClaveIdempotenciaDuplicada
                 : ResultadoGuardado.Duplicado;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql)
         {
-            // Clave foránea: dependencia o referencia creada o borrada a la vez.
+            // Clave foránea: dependencia o referencia creada o borrada a la vez. CHECK (D8-1): dato no válido o esquema
+            // sin migrar; se distingue por el prefijo del nombre de la restricción (no se expone ni se registra el mensaje).
             db.ChangeTracker.Clear();
-            return ResultadoGuardado.ReferenciaInvalida;
+            return ErroresSql.EsClaveForanea(sql) ? ResultadoGuardado.ReferenciaInvalida : ResultadoGuardado.RestriccionDatos;
         }
     }
 }

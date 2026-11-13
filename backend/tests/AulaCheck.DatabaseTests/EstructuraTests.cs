@@ -45,12 +45,13 @@ public sealed class EstructuraTests(AislamientoFixture fixture) : PruebaTransacc
     {
         var aplicadas = Db.Database.GetAppliedMigrations().ToList();
 
-        Assert.Equal(5, aplicadas.Count);
+        Assert.Equal(6, aplicadas.Count);
         Assert.EndsWith("_InicialAulaCheck", aplicadas[0], StringComparison.Ordinal);
         Assert.EndsWith("_Fase3SeguridadYRoles", aplicadas[1], StringComparison.Ordinal);
         Assert.EndsWith("_Fase4SesionesYRevocacion", aplicadas[2], StringComparison.Ordinal);
         Assert.EndsWith("_Fase6SesionesYAuditoria", aplicadas[3], StringComparison.Ordinal);
         Assert.EndsWith("_Fase7IngestaZoom", aplicadas[4], StringComparison.Ordinal);
+        Assert.EndsWith("_Fase8AuditoriaAsistencia", aplicadas[5], StringComparison.Ordinal);
 
         var enHistorial = Db.Database
             .SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM dbo.__EFMigrationsHistory WHERE MigrationId LIKE '%[_]InicialAulaCheck'")

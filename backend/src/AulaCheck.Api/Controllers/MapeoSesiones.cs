@@ -25,7 +25,7 @@ internal static class MapeoSesiones
     public const string PatronEstado = "^(Programada|EnCurso|Finalizada|Procesada|Cancelada)$";
 
     /// <summary>Patrón de <c>?accion=</c> (distingue mayúsculas).</summary>
-    public const string PatronAccion = "^(Creada|Modificada|Iniciada|Finalizada|Cancelada|ParticipanteVinculado)$";
+    public const string PatronAccion = "^(Creada|Modificada|Iniciada|Finalizada|Cancelada|ParticipanteVinculado|AsistenciaProcesada|AsistenciaRecalculada)$";
 
     public static SesionResponse Mapear(SesionDetalle s)
         => new(

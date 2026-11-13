@@ -419,7 +419,7 @@ internal sealed class AplicadorSincronizacionCanvas(AulaCheckDbContext db) : IAp
         {
             throw new ConflictoConcurrenteException();
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql && EsClaveForanea(sql))
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 } sql && ErroresSql.EsClaveForanea(sql))
         {
             throw new ConflictoConcurrenteException();
         }
@@ -428,13 +428,17 @@ internal sealed class AplicadorSincronizacionCanvas(AulaCheckDbContext db) : IAp
             throw new InvalidOperationException("La base rechazó los cambios de la sincronización por una restricción de datos.");
         }
     }
+}
 
+/// <summary>Clasificación de los errores de SQL Server (sin exponer ni registrar sus mensajes).</summary>
+internal static class ErroresSql
+{
     /// <summary>
     /// Indica si un error 547 corresponde a una clave foránea. Todas las claves foráneas del esquema se llaman
     /// <c>FK_*</c> y los CHECK <c>CK_*</c>; el nombre aparece entre comillas en el mensaje, sea cual sea el idioma
     /// del servidor. Como respaldo se busca la frase <c>FOREIGN KEY</c>/<c>REFERENCE</c> (igual en inglés y español).
     /// </summary>
-    private static bool EsClaveForanea(SqlException ex)
+    public static bool EsClaveForanea(SqlException ex)
     {
         var mensaje = ex.Message;
         if (mensaje.Contains("\"CK_", StringComparison.OrdinalIgnoreCase))

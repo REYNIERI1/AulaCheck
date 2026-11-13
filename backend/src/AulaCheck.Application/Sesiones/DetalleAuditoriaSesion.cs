@@ -98,6 +98,68 @@ public static class DetalleAuditoriaSesion
         });
     }
 
+    /// <summary>Máximo de cambios de estado que se escriben en el detalle (el resto se cuenta en <c>cambiosOmitidos</c>).</summary>
+    public const int MaxCambiosEnDetalle = 40;
+
+    /// <summary>
+    /// <c>AsistenciaProcesada</c> (Fase 8): <c>{totales, duracionRealMinutos, sesionCorta, confirmarSesionCorta}</c>,
+    /// sin datos personales.
+    /// </summary>
+    public static string AsistenciaProcesada(Asistencia.TotalesAsistencia totales, decimal duracionRealMinutos, bool sesionCorta, bool confirmarSesionCorta)
+    {
+        ArgumentNullException.ThrowIfNull(totales);
+        return Escribir(w =>
+        {
+            Totales(w, totales);
+            w.WriteNumber("duracionRealMinutos", duracionRealMinutos);
+            w.WriteBoolean("sesionCorta", sesionCorta);
+            w.WriteBoolean("confirmarSesionCorta", confirmarSesionCorta);
+        });
+    }
+
+    /// <summary>
+    /// <c>AsistenciaRecalculada</c> (Fase 8): totales, conteos y cambios de estado (solo Id), sin datos personales.
+    /// Se escriben como máximo <see cref="MaxCambiosEnDetalle"/> cambios para no superar 4000 caracteres.
+    /// </summary>
+    public static string AsistenciaRecalculada(Asistencia.ResultadoRecalculo resultado)
+    {
+        ArgumentNullException.ThrowIfNull(resultado);
+        return Escribir(w =>
+        {
+            Totales(w, resultado.Totales);
+            w.WriteNumber("nuevas", resultado.Nuevas);
+            w.WriteNumber("actualizadas", resultado.Actualizadas);
+            w.WriteNumber("sinCambios", resultado.SinCambios);
+            w.WriteNumber("manualesConservadas", resultado.ManualesConservadas);
+            w.WriteStartArray("cambiosDeEstado");
+            foreach (var cambio in resultado.CambiosDeEstado.Take(MaxCambiosEnDetalle))
+            {
+                w.WriteStartObject();
+                w.WriteNumber("estudianteId", cambio.EstudianteId);
+                w.WriteString("anterior", cambio.Anterior.ToString());
+                w.WriteString("nuevo", cambio.Nuevo.ToString());
+                w.WriteEndObject();
+            }
+
+            w.WriteEndArray();
+            if (resultado.CambiosDeEstado.Count > MaxCambiosEnDetalle)
+            {
+                w.WriteNumber("cambiosOmitidos", resultado.CambiosDeEstado.Count - MaxCambiosEnDetalle);
+            }
+        });
+    }
+
+    private static void Totales(Utf8JsonWriter w, Asistencia.TotalesAsistencia t)
+    {
+        w.WriteStartObject("totales");
+        w.WriteNumber("total", t.Total);
+        w.WriteNumber("presentes", t.Presentes);
+        w.WriteNumber("tardes", t.Tardes);
+        w.WriteNumber("ausentes", t.Ausentes);
+        w.WriteNumber("justificados", t.Justificados);
+        w.WriteEndObject();
+    }
+
     private static string Escribir(Action<Utf8JsonWriter> contenido)
     {
         using var buffer = new MemoryStream();

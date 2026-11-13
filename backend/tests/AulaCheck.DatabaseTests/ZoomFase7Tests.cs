@@ -146,6 +146,9 @@ public sealed class ZoomFase7Tests(AislamientoFixture fixture) : PruebaTransacci
 
     [Theory]
     [InlineData("ParticipanteVinculado", true)]
+    [InlineData("AsistenciaProcesada", true)] // Fase 8
+    [InlineData("AsistenciaRecalculada", true)] // Fase 8
+    [InlineData("asistenciaprocesada", false)] // Fase 8
     [InlineData("participantevinculado", false)]
     [InlineData("ParticipanteVinculado ", false)]
     public void Auditoria_AccionParticipanteVinculado_CabeYEsCanonica(string accion, bool aceptada)
@@ -156,7 +159,7 @@ public sealed class ZoomFase7Tests(AislamientoFixture fixture) : PruebaTransacci
         if (aceptada)
         {
             Accion();
-            Assert.Equal(21, accion.Length);
+            Assert.InRange(accion.Length, 19, 30);
         }
         else
         {

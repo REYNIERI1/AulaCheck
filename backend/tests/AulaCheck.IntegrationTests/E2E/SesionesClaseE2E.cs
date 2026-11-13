@@ -86,6 +86,10 @@ public sealed class SesionesE2EFactory(RelojFalso reloj, IInterceptor[]? interce
         // Fase 7: la ingesta de Zoom usa el mismo reloj (ventana de eventos, margen de tardíos y fechas de proceso).
         services.RemoveAll<AulaCheck.Application.Zoom.IngestaZoomService>();
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<AulaCheck.Application.Zoom.IngestaZoomService>(sp, (TimeProvider)Reloj));
+
+        // Fase 8: el motor de asistencia también (margen de eventos tardíos y CalculadoEnUtc).
+        services.RemoveAll<AulaCheck.Application.Asistencia.AsistenciaService>();
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<AulaCheck.Application.Asistencia.AsistenciaService>(sp, (TimeProvider)Reloj));
         if (interceptores is { Length: > 0 })
         {
             services.ConfigureDbContext<AulaCheckDbContext>(o => o.AddInterceptors(interceptores));
@@ -142,9 +146,21 @@ public static class SesionesE2E
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Lunes aleatorio entre 2030 y ~2045 (cada prueba usa su propia semana; 2030-01-07 es lunes).</summary>
+    /// <summary>
+    /// Lunes entre 2030 y ~2045. Fase 8 (fallo intermitente): antes era un sorteo independiente en cada llamada, y dos
+    /// llamadas de una misma prueba podían caer en la misma semana: las sesiones del mismo docente (todas a las 14:00)
+    /// chocaban con 409 CONFLICTO_HORARIO. Ahora se recorren las 780 semanas con un paso de 41
+    /// (coprimo con 780; unos 287 días entre llamadas, más que el mayor desfase que usan las pruebas, 216 días) desde un
+    /// inicio aleatorio: no se repiten en el proceso hasta agotar las 780.
+    /// </summary>
     public static DateTime SemanaAleatoria()
-        => new DateTime(2030, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * Random.Shared.Next(0, 52 * 15));
+        => new DateTime(2030, 1, 7, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * (int)((uint)Interlocked.Add(ref _semana, Paso) % Semanas));
+
+    private const int Semanas = 52 * 15;
+
+    private const int Paso = 41;
+
+    private static int _semana = Random.Shared.Next(0, Semanas);
 
     public static string Iso(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
 
@@ -302,6 +318,8 @@ public static class SesionesE2E
                 UNION ALL SELECT 'integracion.ReunionesVirtuales', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.ReunionesVirtuales
                 UNION ALL SELECT 'integracion.EventosParticipante', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.EventosParticipante
                 UNION ALL SELECT 'integracion.VinculosParticipante', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM integracion.VinculosParticipante
+                UNION ALL SELECT 'academico.Asistencias', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM academico.Asistencias
+                UNION ALL SELECT 'academico.AjustesAsistencia', COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) FROM academico.AjustesAsistencia
                 """))
             .Select(f => $"{f["t"]}|{f["n"]}|{f["h"]}").ToList();
 
@@ -322,6 +340,9 @@ public static class SesionesE2E
                     BEGIN TRAN;
                     IF (SELECT COUNT(*) FROM academico.SesionesClase WHERE Id > @s) > {MaximoSesiones}
                         THROW 50001, N'Demasiadas sesiones nuevas: la limpieza de QA no borra nada.', 1;
+                    -- Fase 8: asistencia de las sesiones nuevas (AjustesAsistencia → Asistencias).
+                    DELETE FROM academico.AjustesAsistencia WHERE AsistenciaId IN (SELECT Id FROM academico.Asistencias WHERE SesionClaseId > @s);
+                    DELETE FROM academico.Asistencias WHERE SesionClaseId > @s;
                     -- Fase 7: datos de Zoom de las sesiones nuevas (orden de las FK NO ACTION).
                     DELETE FROM integracion.VinculosParticipante WHERE ReunionVirtualId IN (SELECT Id FROM integracion.ReunionesVirtuales WHERE SesionClaseId > @s);
                     DELETE FROM integracion.EventosParticipante WHERE ReunionVirtualId IN (SELECT Id FROM integracion.ReunionesVirtuales WHERE SesionClaseId > @s);

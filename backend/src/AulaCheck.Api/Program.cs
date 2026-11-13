@@ -2,6 +2,7 @@ using AulaCheck.Api.OpenApi;
 using AulaCheck.Api.Security;
 using AulaCheck.Api.Validacion;
 using AulaCheck.Application;
+using AulaCheck.Application.Asistencia;
 using AulaCheck.Application.Integraciones;
 using AulaCheck.Application.Sesiones;
 using AulaCheck.Application.Zoom;
@@ -35,6 +36,11 @@ builder.Services.AddOptions<SesionesOptions>()
 // Ingesta de eventos de reunión (Fase 7; hoy, de un simulador): margen de eventos tardíos, validado al arrancar.
 builder.Services.AddOptions<ZoomOptions>()
     .Bind(builder.Configuration.GetSection(ZoomOptions.SectionName))
+    .ValidateOnStart();
+
+// Motor de asistencia (Fase 8): duración mínima de una sesión antes de exigir confirmación, validada al arrancar.
+builder.Services.AddOptions<AsistenciaOptions>()
+    .Bind(builder.Configuration.GetSection(AsistenciaOptions.SectionName))
     .ValidateOnStart();
 
 // Seguridad: JWT (HS256), autorización por roles y límite de intentos de inicio de sesión.

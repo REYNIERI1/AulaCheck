@@ -1,4 +1,5 @@
 using AulaCheck.Application.Academico;
+using AulaCheck.Application.Asistencia;
 using AulaCheck.Application.Auth;
 using AulaCheck.Application.Integraciones;
 using AulaCheck.Application.Sesiones;
@@ -45,6 +46,11 @@ public static class DependencyInjection
         // Las opciones (Zoom) las enlaza la API; aquí solo se registra su validador.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ZoomOptions>, ZoomOptionsValidator>());
         services.AddScoped<IngestaZoomService>();
+
+        // Motor de asistencia y ajustes manuales (Fase 8). Las opciones (Asistencia) las enlaza la API; aquí solo se
+        // registra su validador.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AsistenciaOptions>, AsistenciaOptionsValidator>());
+        services.AddScoped<AsistenciaService>();
 
         return services;
     }

@@ -100,6 +100,10 @@ public sealed class Resultado<T>
     public static Resultado<T> NoProcesable(string detalle, string codigo)
         => new(TipoResultado.NoProcesable, default, detalle, null, codigo);
 
+    /// <summary>Regla de negocio infringida, con un código estable y extensiones (p. ej. <c>disponibleDesdeUtc</c>).</summary>
+    public static Resultado<T> NoProcesable(string detalle, string codigo, IReadOnlyDictionary<string, object?>? extensiones)
+        => new(TipoResultado.NoProcesable, default, detalle, null, codigo, extensiones);
+
     /// <summary>Datos no válidos (errores por propiedad).</summary>
     public static Resultado<T> Validacion(IReadOnlyDictionary<string, string[]> errores)
         => new(TipoResultado.Validacion, default, "Uno o más datos no son válidos.", errores);
