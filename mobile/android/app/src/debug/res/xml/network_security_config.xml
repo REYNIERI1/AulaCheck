@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- SOLO DEBUG: la API de desarrollo de AulaCheck usa HTTP en el puerto 5250.
+         El trafico sin cifrar se permite unicamente hacia el emulador (10.0.2.2) y localhost. -->
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

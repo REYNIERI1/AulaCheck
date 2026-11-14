@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The INTERNET permission is required for development (hot reload, etc.). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- SOLO DEBUG: permite HTTP hacia 10.0.2.2 y localhost (API de desarrollo). -->
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:networkSecurityConfig"/>
+</manifest>

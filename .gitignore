@@ -35,3 +35,6 @@ Desktop.ini
 
 # --- Claude Code (local) ---
 .claude/settings.local.json
+
+# AVD exclusivo de AulaCheck (Fase 10)
+.android-avd/

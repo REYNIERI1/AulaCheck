@@ -19,4 +19,7 @@ Lo mantiene el arquitecto. Reúne decisiones abiertas, limitaciones conocidas y 
 | P-14 | Fase 8 | Vincular participantes no identificados con la sesión ya `Procesada` (hoy hay que hacerlo antes de procesar) | Funcionalidad | Abierto |
 | P-15 | Fase 9 | Reportes consolidados de varias asignaturas o por periodo para el Administrador; exportación a PDF | Funcionalidad | Abierto |
 | P-16 | Fase 9 | Confirmar las decisiones de la Fase 9 tomadas en ausencia del usuario (`docs/revision-usuario.md`) | Decisión del usuario | Abierto |
+| P-17 | Fase 10 | Gestión administrativa completa en la app (usuarios, asignaturas, estudiantes, matrículas, sincronización); hoy solo navegación y conteos | Funcionalidad, evaluar en la Fase 13 | Abierto |
+| P-18 | Fase 10 | Paquetes agregados al Android SDK: imagen `android-36;google_apis;x86_64` (instalada a propósito, ~4,3 GB) y, por Gradle, Platform 35 y CMake 3.22.1. Decidir si se conservan al terminar el proyecto | Entorno, decisión del usuario | Abierto |
+| P-19 | Fase 10 | Pruebas `integration_test` automatizadas en el emulador exclusivo, en lugar de `adb input` | Calidad | Abierto |
 | P-12 | Fase 7 | Webhook real de Zoom (firma, verificación de URL); hoy la ingesta genérica es solo para el Administrador con JWT | Integración futura | Abierto |
