@@ -100,3 +100,88 @@ lib/
   `flutter_secure_storage`. No hay `SharedPreferences`.
 - No hay interceptor de logs: nunca se registran la contraseña, el token ni la cabecera `Authorization`.
 - Solo un 401 fuera del login (o la expiración local) cierra la sesión. 5xx y errores de red la conservan.
+
+---
+
+# Fase 11 – Docente: asignaturas, sesiones, simulador, asistencia y dashboard
+
+Especificación: `docs/mobile/fase-11-especificacion.md`. El Administrador reutiliza las mismas pantallas
+sobre todas las asignaturas. Zoom es **simulado** (ZoomSimulator): la sección de la reunión muestra
+siempre el distintivo "Datos simulados (Canvas y Zoom)".
+
+## Estructura nueva
+```text
+lib/
+  core/config/textos_docente.dart   Textos de la fase (clase TD)
+  core/network/api_base.dart        Base de repositorios (errores -> ErrorApp)
+  core/network/codigos_error.dart   Mapeo de `codigo` (ProblemDetails) a mensajes en español
+  features/sesiones/    asignaturas (Administrador), detalle de asignatura (pestañas), lista y
+                        formularios de sesiones, detalle de sesión, auditoría y parámetros
+  features/zoom/        reunión simulada, escenarios, aleatorio, participaciones, vincular, línea de tiempo
+  features/asistencia/  vista previa, procesar, lista, ajuste manual, historial y recalcular
+  features/dashboard/   reporte de la asignatura con fl_chart (barras y dona)
+  shared/widgets/acciones.dart      confirmar, avisar, BotonAccion, DatoEtiquetado, BotonVolver
+```
+Dependencia nueva: `fl_chart ^1.3.1`.
+
+## Rutas nuevas
+| Ruta | Pantalla |
+|---|---|
+| `/docente/asignaturas/:asignaturaId` · `/admin/asignaturas/:asignaturaId` | Detalle de asignatura (Sesiones · Dashboard · Parámetros) |
+| `/admin/asignaturas` | Todas las asignaturas (se abre desde `tarjeta_asignaturas` del inicio) |
+| `/docente/sesiones/:sesionId` · `/admin/sesiones/:sesionId` | Detalle de sesión |
+| `…/sesiones/:sesionId/asistencia` | Vista previa (Finalizada) o asistencia (Procesada) |
+
+El Estudiante no accede: la redirección por rol de la Fase 10 lo devuelve a `/estudiante`.
+Los formularios (nueva sesión, edición y recurrentes) son páginas de pantalla completa sin ruta propia.
+
+## Errores por `codigo`
+`mapearDioError` devuelve `ErrorReglaNegocio` con `codigo`, `detalle`, `estadoActual` y `disponibleDesdeUtc`.
+El mensaje sale de `mensajePorCodigo` (`core/network/codigos_error.dart`); si el código no tiene mapeo, se
+muestra el `detail` del servidor. `CONFLICTO_HORARIO` muestra el `detail`; `TRANSICION_NO_PERMITIDA` y
+`SESION_NO_EDITABLE` agregan "Estado actual: …"; `MARGEN_EVENTOS_PENDIENTE` agrega "Disponible desde: <hora local>".
+
+## Puntos de inyección nuevos
+`sesionesRepositoryProvider`, `zoomRepositoryProvider`, `asistenciaRepositoryProvider` y
+`dashboardRepositoryProvider` (todos sobre `dioProvider`, así que el adaptador falso de la Fase 10 sirve).
+
+## Notas para las pruebas
+- Fecha y hora se pueden **escribir** (`dd/MM/aaaa` y `HH:mm`); el ícono abre el selector nativo.
+- Los avisos de éxito son `SnackBar` (4 s) y pueden tapar un botón inferior: avance el reloj
+  (`pump(const Duration(seconds: 5))`) antes de tocar. Al abrir un formulario o una confirmación se quitan solos.
+- Participaciones, No identificados, Línea de tiempo y Auditoría son `ExpansionTile`: se cargan al expandirlos.
+- Errores de transición, de procesar y de recalcular: diálogo `dialogo_error`. Errores del simulador y de vincular: `SnackBar`.
+
+## Keys de la Fase 11
+| Key | Widget |
+|---|---|
+| `asignaturas_admin`, `asignatura_<id>` | Lista del Administrador y sus tarjetas (la tarjeta del Docente ahora también abre el detalle) |
+| `detalle_asignatura`, `tab_sesiones`, `tab_dashboard`, `tab_parametros`, `boton_volver` | Detalle de asignatura |
+| `lista_sesiones`, `sesion_<id>`, `sesiones_conteo`, `cargar_mas` | Lista paginada |
+| `filtro_todas`, `filtro_<Estado>` (`Programada`, `EnCurso`, `Finalizada`, `Procesada`, `Cancelada`) | Chips de filtro |
+| `fab_nueva_sesion`, `boton_recurrentes` | Crear sesión / recurrentes |
+| `formulario_sesion`, `sesion_titulo`, `sesion_fecha`, `sesion_hora`, `sesion_duracion`, `sesion_tolerancia`, `sesion_porcentaje`, `sesion_guardar` | Formulario de sesión (crear y editar) |
+| `formulario_recurrentes`, `rec_titulo`, `rec_fecha_inicio`, `rec_fecha_fin`, `rec_dia_<Dia>` (`Lunes`…`Domingo`, sin tilde), `rec_hora`, `rec_nota_zona`, `rec_duracion`, `rec_tolerancia`, `rec_porcentaje`, `rec_guardar` | Formulario de recurrentes |
+| `formulario_error` | Error general de un formulario |
+| `detalle_sesion`, `sesion_datos`, `sesion_estado`, `sesion_parametros_origen` | Detalle de sesión |
+| `accion_iniciar`, `accion_editar`, `accion_cancelar`, `accion_finalizar`, `accion_vista_previa`, `accion_procesar`, `accion_ver_asistencia`, `accion_recalcular`, `sin_acciones` | Acciones según el estado |
+| `dialogo_confirmacion`, `confirmacion_aceptar`, `confirmacion_cancelar` | Confirmación genérica (iniciar, finalizar, procesar, recalcular, sesión corta) |
+| `dialogo_cancelar`, `cancelar_motivo`, `cancelar_confirmar`, `cancelar_descartar` | Cancelar sesión |
+| `dialogo_error`, `dialogo_error_mensaje`, `dialogo_error_cerrar` | Error de una acción |
+| `seccion_auditoria`, `auditoria_<id>` | Auditoría |
+| `seccion_reunion`, `reunion_sin`, `reunion_crear`, `reunion_datos`, `simulador_escenario`, `simulador_aleatorio`, `simulador_no_disponible` | Reunión y simulador |
+| `dialogo_escenarios`, `escenario_<nombre>` | Lista de escenarios |
+| `dialogo_aleatorio`, `aleatorio_semilla`, `aleatorio_participantes`, `aleatorio_no_identificados`, `aleatorio_reconexiones`, `aleatorio_generar` | Generador aleatorio |
+| `resultado_ingesta`, `resultado_cerrar` | Resultado de la simulación |
+| `seccion_participaciones`, `participacion_<estudianteId>` | Participaciones |
+| `seccion_no_identificados`, `no_identificado_<idParticipante>`, `vincular_<idParticipante>`, `dialogo_vincular`, `vincular_estudiante_<estudianteId>` | No identificados y vinculación |
+| `seccion_linea_tiempo`, `evento_<id>` | Línea de tiempo |
+| `asistencia`, `vista_previa`, `advertencia_margen`, `asistencia_procesar`, `asistencia_procesada`, `asistencia_recalcular`, `asistencia_no_disponible`, `asistencia_sin_filas` | Pantalla de asistencia |
+| `asistencia_resumen`, `asistencia_<estudianteId>`, `asistencia_estado_<id>`, `ajuste_manual_<id>`, `explicacion_<id>`, `ajustar_<id>`, `historial_<id>` | Resumen y filas |
+| `dialogo_ajuste`, `ajuste_estado_<Estado>` (`Presente`, `Tarde`, `Ausente`, `Justificado`), `ajuste_motivo`, `ajuste_error`, `ajuste_guardar`, `ajuste_cancelar` | Ajuste manual |
+| `dialogo_historial`, `ajuste_<id>`, `historial_cerrar` | Historial de ajustes |
+| `resultado_recalculo` | Resultado del recálculo |
+| `dashboard`, `dash_sesiones`, `dash_asistencia`, `dash_riesgo`, `dash_barras`, `dash_dona`, `dash_leyenda`, `riesgo_<estudianteId>`, `dash_sin_riesgo` | Dashboard (vacío: `estado_vacio` dentro de `dashboard`) |
+| `parametros`, `parametros_tolerancia`, `parametros_porcentaje`, `parametros_guardar` | Parámetros (Administrador) |
+| `parametros_tolerancia_valor`, `parametros_porcentaje_valor`, `parametros_solo_lectura` | Parámetros (Docente, solo lectura) |
+| `cargando_<seccion>`, `error_<seccion>`, `vacio_<seccion>` | Estados de las secciones incrustadas (`reunion`, `participaciones`, `no_identificados`, `linea_tiempo`, `auditoria`, `escenarios`, `matriculados`, `vista_previa`, `asistencia`, `ajustes`) |

@@ -29,3 +29,37 @@ String formatearPorcentaje(num valor) {
     return '${valor.toStringAsFixed(2)} %';
   }
 }
+
+String _formato(String patron, String respaldo, DateTime local) {
+  try {
+    return DateFormat(patron, 'es').format(local);
+  } catch (_) {
+    return DateFormat(respaldo).format(local);
+  }
+}
+
+/// Fecha local (sin hora).
+String formatearFecha(DateTime utc) =>
+    _formato('EEE d MMM y', 'yyyy-MM-dd', utc.toLocal());
+
+/// Hora local `HH:mm`.
+String formatearHora(DateTime utc) => DateFormat('HH:mm').format(utc.toLocal());
+
+/// Fecha corta local para ejes de gráficos (`d/M`).
+String formatearFechaCorta(DateTime utc) =>
+    DateFormat('d/M').format(utc.toLocal());
+
+/// Número con hasta 2 decimales y coma decimal.
+String formatearNumero(num valor) {
+  try {
+    return NumberFormat('##0.##', 'es').format(valor);
+  } catch (_) {
+    return valor.toStringAsFixed(2);
+  }
+}
+
+/// Instante UTC en ISO 8601 con `Z` (lo que espera la API).
+String aIsoUtc(DateTime instante) => instante.toUtc().toIso8601String();
+
+/// Fecha `yyyy-MM-dd` (recurrencia).
+String aFechaIso(DateTime fecha) => DateFormat('yyyy-MM-dd').format(fecha);

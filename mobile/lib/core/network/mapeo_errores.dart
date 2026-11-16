@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../config/textos.dart';
+import 'codigos_error.dart';
 import 'error_app.dart';
 
 /// `Retry-After`: el contrato usa segundos enteros; por robustez se acepta una fecha HTTP.
@@ -57,8 +58,42 @@ ErrorApp mapearDioError(DioException e, {bool esLogin = false}) {
   final cuerpo = r?.data is Map ? r!.data as Map : const {};
   final detail = cuerpo['detail'] is String ? cuerpo['detail'] as String : null;
 
+  // Extensiones de ProblemDetails: `codigo`, `estadoActual`, `disponibleDesdeUtc`.
+  final codigo = cuerpo['codigo'] is String ? cuerpo['codigo'] as String : null;
+  final estadoActual = cuerpo['estadoActual'] is String
+      ? cuerpo['estadoActual'] as String
+      : null;
+  final disponible = cuerpo['disponibleDesdeUtc'] is String
+      ? DateTime.tryParse(cuerpo['disponibleDesdeUtc'] as String)?.toUtc()
+      : null;
+
+  /// Error de negocio si hay `codigo`: mensaje mapeado o, si no, el `detail`.
+  ErrorReglaNegocio? negocio() {
+    if (codigo == null) return null;
+    final mensaje =
+        mensajePorCodigo(
+          codigo,
+          detail: detail,
+          estadoActual: estadoActual,
+          disponibleDesdeUtc: disponible,
+        ) ??
+        detail;
+    if (mensaje == null) return null;
+    return ErrorReglaNegocio(
+      mensaje,
+      codigo: codigo,
+      detalle: detail,
+      estadoActual: estadoActual,
+      disponibleDesdeUtc: disponible,
+    );
+  }
+
   switch (status) {
     case 400:
+      if (cuerpo['errors'] is! Map) {
+        final n = negocio();
+        if (n != null) return n;
+      }
       final campos = <String, List<String>>{};
       final errors = cuerpo['errors'];
       if (errors is Map) {
@@ -78,10 +113,14 @@ ErrorApp mapearDioError(DioException e, {bool esLogin = false}) {
     case 403:
       return const ErrorSinPermiso();
     case 404:
-      return const ErrorNoEncontrado();
+      return negocio() ?? const ErrorNoEncontrado();
     case 409:
     case 422:
-      return ErrorReglaNegocio(detail ?? Textos.operacionNoCompletada);
+      return negocio() ??
+          ErrorReglaNegocio(
+            detail ?? Textos.operacionNoCompletada,
+            detalle: detail,
+          );
     case 423:
       return ErrorCuentaBloqueada(detail ?? Textos.cuentaBloqueada);
     case 429:
@@ -93,6 +132,6 @@ ErrorApp mapearDioError(DioException e, {bool esLogin = false}) {
         ra,
       );
   }
-  if (status >= 500) return const ErrorServidor();
+  if (status >= 500) return negocio() ?? const ErrorServidor();
   return const ErrorInesperado();
 }

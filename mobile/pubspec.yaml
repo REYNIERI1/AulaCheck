@@ -40,8 +40,12 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  fl_chart: ^1.3.1
 
 dev_dependencies:
+  # Prueba guiada de QA (Fase 11): solo en el emulador exclusivo emulator-5556.
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
 

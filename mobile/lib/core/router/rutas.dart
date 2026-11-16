@@ -7,6 +7,7 @@ abstract final class Rutas {
   static const login = '/login';
 
   static const admin = '/admin';
+  static const adminAsignaturas = '/admin/asignaturas';
   static const adminCanvas = '/admin/canvas';
   static const adminPerfil = '/admin/perfil';
 

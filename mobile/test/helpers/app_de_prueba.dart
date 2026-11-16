@@ -245,7 +245,8 @@ Future<void> tocar(WidgetTester t, String key) async {
 }
 
 bool botonHabilitado(WidgetTester t, String key) =>
-    t.widget<ButtonStyleButton>(k(key)).onPressed != null;
+    // dynamic: sirve para ButtonStyleButton y para BotonAccion (Fase 11).
+    (t.widget(k(key)) as dynamic).onPressed != null;
 
 /// Falla con el detalle completo (widget y archivo) si hubo una excepcion,
 /// p. ej. un desborde de RenderFlex.

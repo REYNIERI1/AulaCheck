@@ -85,3 +85,51 @@ String mensajeDe(Object e) {
   final err = e is ErrorApp ? e : mapearError(e);
   return err.mensaje;
 }
+
+/// Sección asíncrona incrustada en otra lista (sin scroll propio): carga,
+/// error con "Reintentar", vacío y datos. `nombre` distingue sus `Key`s
+/// (`cargando_<nombre>`, `error_<nombre>`, `vacio_<nombre>`).
+class SeccionAsync<T> extends StatelessWidget {
+  const SeccionAsync({
+    super.key,
+    required this.nombre,
+    required this.valor,
+    required this.onReintentar,
+    required this.construir,
+    this.esVacio,
+    this.mensajeVacio = '',
+  });
+
+  final String nombre;
+  final AsyncValue<T> valor;
+  final VoidCallback onReintentar;
+  final Widget Function(T datos) construir;
+  final bool Function(T datos)? esVacio;
+  final String mensajeVacio;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = valor;
+    if (v.isLoading && (v.hasError || !v.hasValue)) {
+      return EstadoCargando(key: Key('cargando_$nombre'));
+    }
+    if (v.hasError) {
+      final err = mapearError(v.error!);
+      if (!err.visible) return const SizedBox.shrink();
+      return EstadoError(
+        key: Key('error_$nombre'),
+        mensaje: err.mensaje,
+        onReintentar: onReintentar,
+      );
+    }
+    final d = v.requireValue;
+    if (esVacio != null && esVacio!(d)) {
+      return Padding(
+        key: Key('vacio_$nombre'),
+        padding: const EdgeInsets.all(16),
+        child: Text(mensajeVacio),
+      );
+    }
+    return construir(d);
+  }
+}

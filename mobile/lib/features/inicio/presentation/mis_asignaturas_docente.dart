@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../../core/config/textos.dart';
+import '../../../core/router/rutas.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../domain/modelos_inicio.dart';
@@ -40,37 +43,42 @@ class TarjetaAsignaturaDocente extends StatelessWidget {
       key: Key('asignatura_${a.id}'),
       child: Semantics(
         container: true,
+        button: true,
         label:
             '${a.codigo} ${a.nombre}. Sección ${a.seccion}. '
             'Periodo ${a.periodo}. ${Textos.matriculados}: ${a.estudiantesMatriculados}',
         excludeSemantics: true,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                a.codigo,
-                style: tema.textTheme.labelLarge?.copyWith(
-                  color: tema.colorScheme.primary,
-                ),
-              ),
-              Text(a.nombre, style: tema.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 16,
-                runSpacing: 4,
-                children: [
-                  Text('Sección ${a.seccion}'),
-                  Text('Periodo ${a.periodo}'),
-                  IconoTexto(
-                    icono: Icons.people_outline,
-                    texto:
-                        '${Textos.matriculados}: ${a.estudiantesMatriculados}',
+        child: InkWell(
+          // Fase 11: abre el detalle (Sesiones · Dashboard · Parámetros).
+          onTap: () => context.push('${Rutas.docenteAsignaturas}/${a.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  a.codigo,
+                  style: tema.textTheme.labelLarge?.copyWith(
+                    color: tema.colorScheme.primary,
                   ),
-                ],
-              ),
-            ],
+                ),
+                Text(a.nombre, style: tema.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
+                  children: [
+                    Text('Sección ${a.seccion}'),
+                    Text('Periodo ${a.periodo}'),
+                    IconoTexto(
+                      icono: Icons.people_outline,
+                      texto:
+                          '${Textos.matriculados}: ${a.estudiantesMatriculados}',
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

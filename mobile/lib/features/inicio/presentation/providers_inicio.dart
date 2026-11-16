@@ -52,3 +52,6 @@ final ultimaSincronizacionProvider =
 void _requiereSesion(Ref ref) {
   if (_usuarioId(ref) == null) throw const ErrorCancelado();
 }
+
+/// Igual que el anterior, para los providers de otras features.
+void requiereSesion(Ref ref) => _requiereSesion(ref);

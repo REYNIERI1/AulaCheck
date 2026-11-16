@@ -54,9 +54,28 @@ class ErrorNoEncontrado extends ErrorApp {
   const ErrorNoEncontrado() : super(Textos.noEncontrado);
 }
 
-/// 409 / 422 con el `detail` del servidor.
+/// 409 / 422 (y otros con `codigo`). El mensaje sale del mapeo por `codigo`
+/// o, si no hay mapeo, del `detail` del servidor.
 class ErrorReglaNegocio extends ErrorApp {
-  const ErrorReglaNegocio(super.mensaje);
+  const ErrorReglaNegocio(
+    super.mensaje, {
+    this.codigo,
+    this.detalle,
+    this.estadoActual,
+    this.disponibleDesdeUtc,
+  });
+
+  /// Extensión `codigo` de ProblemDetails (p. ej. `CONFLICTO_HORARIO`).
+  final String? codigo;
+
+  /// `detail` original del servidor.
+  final String? detalle;
+
+  /// Extensión `estadoActual` (conflictos de estado).
+  final String? estadoActual;
+
+  /// Extensión `disponibleDesdeUtc` (`MARGEN_EVENTOS_PENDIENTE`).
+  final DateTime? disponibleDesdeUtc;
 }
 
 /// 429. `reintentarEn` viene de `Retry-After`.

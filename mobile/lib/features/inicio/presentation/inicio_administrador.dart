@@ -61,6 +61,8 @@ class InicioAdministrador extends ConsumerWidget {
             titulo: Textos.asignaturas,
             valor: '${c.asignaturas}',
             icono: Icons.class_outlined,
+            // Fase 11: el Administrador reutiliza las pantallas del Docente.
+            onTap: () => context.push(Rutas.adminAsignaturas),
           ),
           TarjetaInfo(
             key: const Key('tarjeta_estudiantes'),
