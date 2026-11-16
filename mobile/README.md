@@ -185,3 +185,61 @@ muestra el `detail` del servidor. `CONFLICTO_HORARIO` muestra el `detail`; `TRAN
 | `parametros`, `parametros_tolerancia`, `parametros_porcentaje`, `parametros_guardar` | Parámetros (Administrador) |
 | `parametros_tolerancia_valor`, `parametros_porcentaje_valor`, `parametros_solo_lectura` | Parámetros (Docente, solo lectura) |
 | `cargando_<seccion>`, `error_<seccion>`, `vacio_<seccion>` | Estados de las secciones incrustadas (`reunion`, `participaciones`, `no_identificados`, `linea_tiempo`, `auditoria`, `escenarios`, `matriculados`, `vista_previa`, `asistencia`, `ajustes`) |
+
+---
+
+# Fase 12 – Reportes y perfil del estudiante
+
+Especificación: `docs/mobile/fase-12-especificacion.md`. Solo lectura sobre los endpoints de las fases 8 y 9.
+
+## Estructura nueva
+```text
+lib/features/reportes/
+  domain/modelos_reportes.dart      RegistroAsistencia, IndicadoresEstudiante, ReporteDetallado, HistorialEstudiante, RangoFechas
+  data/reportes_repository.dart     me/asistencias, reporte de asignatura, historial y rutas de los 3 CSV
+  data/exportador_csv.dart          ExportadorCsv (interfaz), ExportadorCsvApi, SalidaArchivos (guardar + compartir)
+  presentation/mi_asistencia.dart   Pestaña "Asistencia" y detalle por asignatura (Estudiante)
+  presentation/reportes_tab.dart    Pestaña "Reportes" del detalle de asignatura
+  presentation/historial_estudiante_screen.dart
+  presentation/widgets_reportes.dart  TarjetaRegistro, BloqueIndicadores, BotonExportarCsv
+lib/features/inicio/presentation/perfil_estudiante.dart   Perfil ampliado (resumen global y matrículas)
+```
+Dependencias nuevas: `path_provider ^2.1.6` y `share_plus ^13.3.1`.
+
+## Rutas nuevas
+| Ruta | Pantalla |
+|---|---|
+| `/estudiante/asistencia` | Pestaña "Asistencia" (barra del Estudiante: Inicio · Asistencia · Asignaturas · Perfil) |
+| `/estudiante/asignatura/:asignaturaId` | Detalle de asistencia de una asignatura (se abre desde `resumen_<id>`) |
+| `/docente/asignaturas/:asignaturaId/estudiantes/:estudianteId` · `/admin/…` | Historial del estudiante |
+
+La pestaña "Reportes" es la tercera del detalle de asignatura (Sesiones · Dashboard · Reportes · Parámetros).
+La redirección por rol no cambia: el Estudiante no entra a `/docente` ni `/admin`, y viceversa.
+
+## Exportación CSV
+- `ExportadorCsv.exportar(path, query:, nombrePorDefecto:)` descarga los bytes con Dio (`ResponseType.bytes`),
+  toma el nombre de `Content-Disposition` (saneado), guarda en `<temporal>/exportaciones/` y abre la hoja de compartir.
+- **Inyección para pruebas:** `exportadorCsvProvider` (sustituye todo) o `salidaArchivosProvider`
+  (`SalidaArchivos`: solo guardar y compartir; conserva la descarga real con el adaptador HTTP falso, útil para
+  probar `LIMITE_EXPORTACION` y los errores de red).
+- El contenido del CSV nunca se muestra ni se registra. `ArchivoExportado` solo lleva nombre y ruta.
+- Éxito: `SnackBar` "Archivo listo: <nombre>". Error: diálogo `dialogo_error`.
+- Rango del reporte: fechas locales `dd/MM/aaaa`, ambos extremos incluidos; se envían `desde` (00:00 local) y
+  `hasta` (00:00 del día siguiente) en UTC con `Z`.
+
+## Keys de la Fase 12
+| Key | Widget |
+|---|---|
+| `nav_asistencia` | Destino nuevo de la barra del Estudiante (`nav_seccion` sigue siendo "Asignaturas") |
+| `mi_asistencia`, `filtro_asignatura_todas`, `filtro_asignatura_<asignaturaId>` | Pestaña "Asistencia" y su filtro |
+| `detalle_mi_asistencia`, `detalle_mi_asistencia_lista`, `detalle_indicadores`, `asignatura_no_encontrada` | Detalle por asignatura (Estudiante) |
+| `registro_<sesionId>`, `registro_estado_<sesionId>`, `registro_ajuste_<sesionId>`, `registro_explicacion_<sesionId>` | Registro de asistencia (Estudiante e historial) |
+| `registros_conteo`, `registros_cargar_mas` | Paginación de registros (vacío: `estado_vacio` dentro de la lista) |
+| `perfil_estudiante`, `perfil_global`, `perfil_global_sesiones`, `perfil_global_porcentaje`, `perfil_matricula_<asignaturaId>` | Perfil ampliado del Estudiante |
+| `tab_reportes`, `reportes` | Pestaña "Reportes" |
+| `reporte_desde`, `reporte_hasta`, `reporte_aplicar`, `reporte_limpiar`, `reporte_error_rango`, `reporte_error_servidor` | Filtro de rango (validación local y 400 del servidor) |
+| `reporte_totales`, `reporte_solo_riesgo`, `reporte_sin_riesgo`, `reporte_exportar` | Totales, "Solo en riesgo" y exportación |
+| `reporte_tarjetas`, `reporte_tarjeta_<estudianteId>`, `reporte_estudiante_<estudianteId>` | Tarjetas (ancho < 560 dp); `reporte_estudiante_<id>` es el encabezado que abre el historial |
+| `reporte_tabla`, `reporte_estudiante_<estudianteId>` | Tabla (ancho ≥ 560 dp); la celda de la cuenta lleva la Key y la fila abre el historial |
+| `historial_estudiante`, `historial_lista`, `historial_indicadores`, `historial_exportar`, `historial_sin_registros`, `historial_vacio` | Historial del estudiante (404 → `historial_sin_registros`) |
+| `asistencia_exportar` | CSV de la sesión en la pantalla de asistencia (solo `Procesada`) |

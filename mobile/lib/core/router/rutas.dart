@@ -16,7 +16,11 @@ abstract final class Rutas {
   static const docentePerfil = '/docente/perfil';
 
   static const estudiante = '/estudiante';
+  static const estudianteAsistencia = '/estudiante/asistencia';
   static const estudianteAsignaturas = '/estudiante/asignaturas';
+
+  /// Detalle de asistencia del Estudiante en una asignatura (Fase 12).
+  static String estudianteAsignatura(int id) => '/estudiante/asignatura/$id';
   static const estudiantePerfil = '/estudiante/perfil';
 }
 

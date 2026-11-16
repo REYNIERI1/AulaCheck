@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos_docente.dart';
 import '../../../shared/widgets/acciones.dart';
 import '../../dashboard/presentation/dashboard_tab.dart';
+import '../../reportes/presentation/reportes_tab.dart';
 import 'formulario_sesion.dart';
 import 'parametros_tab.dart';
 import 'providers_sesiones.dart';
@@ -22,7 +23,7 @@ class DetalleAsignaturaScreen extends ConsumerStatefulWidget {
 class _DetalleAsignaturaScreenState
     extends ConsumerState<DetalleAsignaturaScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this)
+  late final TabController _tabs = TabController(length: 4, vsync: this)
     ..addListener(() {
       if (mounted) setState(() {});
     });
@@ -65,6 +66,7 @@ class _DetalleAsignaturaScreenState
           tabs: const [
             Tab(key: Key('tab_sesiones'), text: TD.tabSesiones),
             Tab(key: Key('tab_dashboard'), text: TD.tabDashboard),
+            Tab(key: Key('tab_reportes'), text: TR.tabReportes),
             Tab(key: Key('tab_parametros'), text: TD.tabParametros),
           ],
         ),
@@ -82,6 +84,7 @@ class _DetalleAsignaturaScreenState
         children: [
           SesionesTab(asignaturaId: id),
           DashboardTab(asignaturaId: id),
+          ReportesTab(asignaturaId: id),
           ParametrosTab(asignaturaId: id),
         ],
       ),

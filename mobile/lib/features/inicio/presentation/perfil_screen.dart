@@ -8,6 +8,7 @@ import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
 import '../../auth/domain/modelos_auth.dart';
 import '../../auth/presentation/sesion_controller.dart';
+import 'perfil_estudiante.dart';
 import 'providers_inicio.dart';
 
 /// Perfil (de `GET /api/auth/me`), cerrar sesión y cerrar todas las sesiones.
@@ -64,7 +65,11 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
       body: ListaAsync<PerfilResponse>(
         key: const Key('perfil'),
         valor: perfil,
-        onRefrescar: () => ref.refresh(perfilProvider.future),
+        onRefrescar: () {
+          ref.invalidate(resumenAsistenciaProvider);
+          ref.invalidate(matriculasEstudianteProvider);
+          return ref.refresh(perfilProvider.future);
+        },
         onReintentar: () => ref.invalidate(perfilProvider),
         esVacio: (_) => false,
         mensajeVacio: '',
@@ -73,6 +78,8 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
         ],
         construir: (p) => [
           _DatosPerfil(p),
+          // Fase 12: perfil ampliado del Estudiante.
+          if (p.rol == Rol.estudiante) const PerfilEstudianteExtra(),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             key: const Key('perfil_cerrar_sesion'),

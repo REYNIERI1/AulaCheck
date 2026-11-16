@@ -14,6 +14,8 @@ import '../../features/inicio/presentation/mis_asignaturas_docente.dart';
 import '../../features/inicio/presentation/mis_matriculas_estudiante.dart';
 import '../../features/inicio/presentation/perfil_screen.dart';
 import '../../features/inicio/presentation/shell_rol.dart';
+import '../../features/reportes/presentation/historial_estudiante_screen.dart';
+import '../../features/reportes/presentation/mi_asistencia.dart';
 import '../../features/sesiones/presentation/asignaturas_screen.dart';
 import '../../features/sesiones/presentation/detalle_asignatura_screen.dart';
 import '../../features/sesiones/presentation/detalle_sesion_screen.dart';
@@ -98,6 +100,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: Rutas.estudiante,
             builder: (context, state) => const InicioEstudiante(),
           ),
+          GoRoute(
+            path: '/estudiante/asignatura/:asignaturaId',
+            builder: (context, state) => DetalleAsistenciaAsignaturaScreen(
+              asignaturaId: _id(state, 'asignaturaId'),
+            ),
+          ),
+        ],
+        [
+          GoRoute(
+            path: Rutas.estudianteAsistencia,
+            builder: (context, state) => const MiAsistenciaScreen(),
+          ),
         ],
         [
           GoRoute(
@@ -138,6 +152,16 @@ GoRoute _rutaAsignatura() => GoRoute(
   path: ':asignaturaId',
   builder: (context, state) =>
       DetalleAsignaturaScreen(asignaturaId: _id(state, 'asignaturaId')),
+  routes: [
+    // Fase 12: historial de un estudiante en la asignatura.
+    GoRoute(
+      path: 'estudiantes/:estudianteId',
+      builder: (context, state) => HistorialEstudianteScreen(
+        asignaturaId: _id(state, 'asignaturaId'),
+        estudianteId: _id(state, 'estudianteId'),
+      ),
+    ),
+  ],
 );
 
 /// `<inicio>/sesiones/:sesionId` y su hija `asistencia`.

@@ -24,4 +24,5 @@ Lo mantiene el arquitecto. Reúne decisiones abiertas, limitaciones conocidas y 
 | P-19 | Fase 10 | Pruebas `integration_test` automatizadas en el emulador exclusivo, en lugar de `adb input` | Calidad | Resuelto en la Fase 11 |
 | P-20 | Fase 11 | Probar en el emulador el procesamiento de una sesión de duración normal (solo se probó una sesión corta) | Calidad | Abierto |
 | P-21 | Fase 11 | La prueba guiada escribe en AulaCheckDB y depende de su limpieza; evaluar una base de pruebas separada | Calidad | Abierto |
+| P-22 | Fase 12 | Prueba en el emulador con la API real de la Fase 12 (estudiante con registros procesados, exportación de CSV real); se cubrirá en la validación visual del rediseño | Calidad | Abierto |
 | P-12 | Fase 7 | Webhook real de Zoom (firma, verificación de URL); hoy la ingesta genérica es solo para el Administrador con JWT | Integración futura | Abierto |

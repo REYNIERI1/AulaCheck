@@ -2,17 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/textos.dart';
+import '../../../core/config/textos_docente.dart';
 
-/// Secciones de la barra inferior: Inicio · (sección del rol) · Perfil.
-enum SeccionesRol {
-  administrador(Textos.navCanvas, Icons.sync_outlined, Icons.sync),
-  docente(Textos.navAsignaturas, Icons.class_outlined, Icons.class_),
-  estudiante(Textos.navAsignaturas, Icons.menu_book_outlined, Icons.menu_book);
-
-  const SeccionesRol(this.seccion, this.icono, this.iconoActivo);
-  final String seccion;
+/// Destino intermedio de la barra inferior (entre Inicio y Perfil).
+class SeccionNav {
+  const SeccionNav(this.clave, this.etiqueta, this.icono, this.iconoActivo);
+  final String clave;
+  final String etiqueta;
   final IconData icono;
   final IconData iconoActivo;
+}
+
+const _asignaturasDocente = SeccionNav(
+  'nav_seccion',
+  Textos.navAsignaturas,
+  Icons.class_outlined,
+  Icons.class_,
+);
+
+/// Barra inferior por rol: Inicio · (secciones del rol) · Perfil.
+/// El Estudiante tiene dos secciones desde la Fase 12 (Asistencia y Asignaturas).
+enum SeccionesRol {
+  administrador([
+    SeccionNav(
+      'nav_seccion',
+      Textos.navCanvas,
+      Icons.sync_outlined,
+      Icons.sync,
+    ),
+  ]),
+  docente([_asignaturasDocente]),
+  estudiante([
+    SeccionNav(
+      'nav_asistencia',
+      TR.navAsistencia,
+      Icons.fact_check_outlined,
+      Icons.fact_check,
+    ),
+    SeccionNav(
+      'nav_seccion',
+      Textos.navAsignaturas,
+      Icons.menu_book_outlined,
+      Icons.menu_book,
+    ),
+  ]);
+
+  const SeccionesRol(this.secciones);
+  final List<SeccionNav> secciones;
 }
 
 class ShellRol extends StatelessWidget {
@@ -43,12 +79,13 @@ class ShellRol extends StatelessWidget {
             selectedIcon: Icon(Icons.home),
             label: Textos.navInicio,
           ),
-          NavigationDestination(
-            key: const Key('nav_seccion'),
-            icon: Icon(secciones.icono),
-            selectedIcon: Icon(secciones.iconoActivo),
-            label: secciones.seccion,
-          ),
+          for (final s in secciones.secciones)
+            NavigationDestination(
+              key: Key(s.clave),
+              icon: Icon(s.icono),
+              selectedIcon: Icon(s.iconoActivo),
+              label: s.etiqueta,
+            ),
           const NavigationDestination(
             key: Key('nav_perfil'),
             icon: Icon(Icons.person_outline),

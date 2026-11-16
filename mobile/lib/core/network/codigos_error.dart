@@ -39,6 +39,8 @@ const _mensajes = <String, String>{
   'ESTADO_SIN_CAMBIO': 'El estudiante ya tiene ese estado.',
   'SESION_NO_PROCESADA': 'La asistencia de esta sesión aún no se ha procesado.',
   'SESION_NO_FINALIZADA': 'La sesión aún no ha finalizado.',
+  'LIMITE_EXPORTACION':
+      'La exportación supera el límite de filas. Acote el rango de fechas.',
 };
 
 /// Mensaje en español para un `codigo`, o `null` si no hay mapeo (en ese caso

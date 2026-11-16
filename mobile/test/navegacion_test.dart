@@ -1,5 +1,6 @@
 // QA Fase 10 - Navegacion: tabla de redirigirPorSesion y barra inferior por rol.
 import 'package:aulacheck/core/config/textos.dart';
+import 'package:aulacheck/core/config/textos_docente.dart';
 import 'package:aulacheck/core/network/error_app.dart';
 import 'package:aulacheck/core/router/rutas.dart';
 import 'package:aulacheck/features/auth/domain/modelos_auth.dart';
@@ -78,17 +79,31 @@ void main() {
       'Estudiante': (Textos.navAsignaturas, 'mis_matriculas_estudiante'),
     };
     for (final rol in roles) {
-      testWidgets('$rol: Inicio, ${esperado[rol]!.$1}, Perfil y navegacion', (t) async {
+      // Fase 12: el Estudiante tiene 4 destinos (Inicio, Asistencia, Asignaturas, Perfil).
+      final est = rol == 'Estudiante';
+      final etiquetas = [
+        Textos.navInicio,
+        if (est) TR.navAsistencia,
+        esperado[rol]!.$1,
+        Textos.navPerfil,
+      ];
+      testWidgets('$rol: ${etiquetas.join(', ')} y navegacion', (t) async {
         await montar(t, apiFeliz(rol), almacen: almacenConSesion(rol));
         final barra = k('barra_navegacion');
         expect(barra, findsOneWidget);
-        expect(t.widget<NavigationBar>(barra).destinations, hasLength(3));
-        for (final etiqueta in [Textos.navInicio, esperado[rol]!.$1, Textos.navPerfil]) {
+        expect(t.widget<NavigationBar>(barra).destinations, hasLength(etiquetas.length));
+        for (final etiqueta in etiquetas) {
           expect(find.descendant(of: barra, matching: find.text(etiqueta)), findsOneWidget);
+        }
+        expect(k('nav_asistencia'), est ? findsOneWidget : findsNothing);
+        if (est) {
+          await tocar(t, 'nav_asistencia');
+          expect(k('mi_asistencia'), findsOneWidget);
+          expect(t.widget<NavigationBar>(barra).selectedIndex, 1);
         }
         await tocar(t, 'nav_seccion');
         expect(k(esperado[rol]!.$2), findsOneWidget);
-        expect(t.widget<NavigationBar>(barra).selectedIndex, 1);
+        expect(t.widget<NavigationBar>(barra).selectedIndex, est ? 2 : 1);
         await tocar(t, 'nav_perfil');
         expect(k('perfil'), findsOneWidget);
         await tocar(t, 'nav_inicio');

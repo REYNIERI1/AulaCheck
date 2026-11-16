@@ -61,7 +61,11 @@ class CampoFecha extends StatelessWidget {
     required this.etiqueta,
     this.errorServidor,
     this.enabled = true,
+    this.obligatorio = true,
   });
+
+  /// Si es `false`, se acepta vacío (p. ej. filtros de rango).
+  final bool obligatorio;
 
   final TextEditingController controller;
   final String etiqueta;
@@ -96,8 +100,10 @@ class CampoFecha extends StatelessWidget {
                 },
         ),
       ),
-      validator: (v) =>
-          parsearFecha(v) == null ? TD.vFechaObligatoria : errorServidor,
+      validator: (v) {
+        if (!obligatorio && (v ?? '').trim().isEmpty) return errorServidor;
+        return parsearFecha(v) == null ? TD.vFechaObligatoria : errorServidor;
+      },
     );
   }
 }

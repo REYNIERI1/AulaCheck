@@ -9,6 +9,8 @@ import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../inicio/presentation/comunes_inicio.dart';
+import '../../reportes/data/reportes_repository.dart';
+import '../../reportes/presentation/widgets_reportes.dart';
 import '../../sesiones/domain/modelos_sesiones.dart';
 import '../../sesiones/presentation/providers_sesiones.dart';
 import '../domain/modelos_asistencia.dart';
@@ -183,6 +185,12 @@ class _Procesada extends ConsumerWidget {
             texto: TD.recalcular,
             icono: Icons.refresh,
             onPressed: ocupado ? null : onRecalcular,
+          ),
+          // Fase 12: CSV de la sesión (solo Procesada).
+          BotonExportarCsv(
+            key: const Key('asistencia_exportar'),
+            path: ReportesRepository.csvSesion(sesion.id),
+            nombrePorDefecto: 'asistencia-sesion-${sesion.id}.csv',
           ),
           if (a.filas.isEmpty)
             const Padding(

@@ -176,3 +176,59 @@ abstract final class TD {
   static const soloLectura = 'Solo el Administrador puede editarlos.';
   static const parametrosGuardados = 'Parámetros guardados.';
 }
+
+/// Textos de la Fase 12 (reportes, historial, exportación y estudiante).
+abstract final class TR {
+  // Estudiante
+  static const navAsistencia = 'Asistencia';
+  static const miAsistencia = 'Mi asistencia';
+  static const todas = 'Todas';
+  static const sinRegistros = 'Aún no hay sesiones procesadas';
+  static const cargarMas = 'Cargar más';
+  static String mostrando(int n, int total) => 'Mostrando $n de $total';
+  static const ajusteManual = 'Ajuste manual';
+  static const resumenGlobal = 'Resumen global';
+  static const totalSesiones = 'Sesiones procesadas';
+  static const porcentajeGlobal = 'Asistencia global';
+  static const sinDato = '—';
+  static const misAsignaturas = 'Asignaturas matriculadas';
+  static const sinMatriculas = 'No tiene matrículas registradas.';
+  static const asignaturaNoEncontrada =
+      'No se encontró esta asignatura entre sus matrículas.';
+
+  // Reportes
+  static const tabReportes = 'Reportes';
+  static const rango = 'Rango de fechas (opcional)';
+  static const desde = 'Desde';
+  static const hasta = 'Hasta';
+  static const aplicar = 'Aplicar';
+  static const limpiar = 'Limpiar';
+  static const vRango = 'La fecha "Hasta" no puede ser anterior a "Desde".';
+  static const vRangoMaximo = 'El rango admite hasta 366 días.';
+  static const soloEnRiesgo = 'Solo en riesgo';
+  static const totales = 'Totales';
+  static const estudiantes = 'Estudiantes';
+  static const sinReporte =
+      'No hay registros de asistencia de sesiones procesadas en este rango.';
+  static const sinEnRiesgo = 'Ningún estudiante está en riesgo en este rango.';
+  static const enRiesgo = 'En riesgo';
+  static const matriculaRetirada = 'Matrícula retirada';
+  static const cuenta = 'Cuenta';
+  static const nombre = 'Nombre';
+  static const sesiones = 'Sesiones';
+  static const asistencia = 'Asistencia';
+  static const conJustificados = 'Con justificados';
+  static const promedioConexion = 'Promedio de conexión';
+  static const registros = 'Registros';
+  static const estudiantesEnRiesgo = 'Estudiantes en riesgo';
+
+  // Historial
+  static const historial = 'Historial del estudiante';
+  static const historialSinRegistros = 'Sin registros en sus asignaturas';
+  static const registrosTitulo = 'Registros';
+
+  // Exportación
+  static const exportarCsv = 'Exportar CSV';
+  static const exportando = 'Exportando...';
+  static String exportado(String nombre) => 'Archivo listo: $nombre';
+}
