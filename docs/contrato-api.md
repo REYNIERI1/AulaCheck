@@ -945,6 +945,7 @@ public sealed record ParametrosGeneracion(int Semilla, int Participantes, int Po
   - `porAsignatura[].indicadores` agrega `matriculaActiva`.
 - **`me/resumen-asistencia`:** las asignaturas con matrícula Activa (aunque tengan 0 sesiones) más las que tengan filas; orden por código. Sin ficha de estudiante → `[]`.
 - **CSV:** los textos van siempre entre comillas; los números sin comillas, con 2 decimales en los `decimal`; los booleanos `true`/`false`; los nulos como campo vacío. En el historial, `Asignatura` es el código y `Sesion` el título.
+- **Encabezados de los CSV:** las listas de columnas de este contrato se muestran sin comillas por legibilidad; en el archivo, los encabezados (como todos los textos) van **entre comillas** (RFC 4180). Verificado en la QA de la Fase 13.
 - **Nombres de archivo:** `asistencia-asignatura-{id}.csv`, `asistencia-sesion-{id}-{yyyyMMdd}.csv` (fecha del inicio real) e `historial-asistencia-estudiante-{id}.csv`.
 
 ### Fuera de alcance (Fase 9)

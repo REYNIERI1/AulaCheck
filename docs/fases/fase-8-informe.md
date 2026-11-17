@@ -77,7 +77,7 @@ Anónimo → 401. Estudiante en los demás endpoints → 403. Docente sobre una 
   - la huella es idéntica a la del inicio de la fase;
   - 0 Asistencias, 0 AjustesAsistencia, 0 AuditoriaSesiones y 0 datos [QA];
   - la sesión demo 1 sigue `Finalizada`;
-  - 7 migraciones.
+  - 6 migraciones (la Fase 5 no agregó ninguna).
 - **PRUEBAS:** 6 filas, sin cambios.
 - **SQL Server:** sin cambios. La única diferencia es la fecha de `tempdb`, que SQL Server recrea al arrancar, y la PC se reinició a las 04:19.
 - **Estado global:** las 13 comprobaciones sin cambios.

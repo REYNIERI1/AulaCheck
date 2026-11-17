@@ -32,3 +32,11 @@ powershell -NoProfile -File scripts\dotnet.ps1 --info                         # 
 ```
 
 Plan de desarrollo: [docs/plan-desarrollo.md](docs/plan-desarrollo.md)
+
+## Estado del proyecto
+Fases 0 a 13 completadas (tags `fase-0` … `fase-13`, más `rediseno-v1` y `rediseno-v2` del rediseño visual). Pruebas: **2060** de backend (unitarias, de base de datos y de integración) y **323** de Flutter, más pruebas de punta a punta en el emulador contra la API real.
+
+- **Demostración:** [docs/guion-demo.md](docs/guion-demo.md) (pasos exactos; `scripts\demo-iniciar.ps1`, `scripts\preparar-demo.ps1`, `scripts\limpiar-demo.ps1` y `scripts\demo-detener.ps1`).
+- **Informes por fase:** [docs/fases/](docs/fases/) · **QA:** [docs/qa/](docs/qa/) · **Contrato de la API:** [docs/contrato-api.md](docs/contrato-api.md) · **Modelo de datos:** [docs/modelo-datos.md](docs/modelo-datos.md).
+- **Pendientes y limitaciones conocidas:** [docs/pendientes.md](docs/pendientes.md).
+- **App Flutter:** [mobile/README.md](mobile/README.md). **Emulador exclusivo del proyecto:** `scripts\emulador.ps1`.
