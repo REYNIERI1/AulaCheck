@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos_docente.dart';
 import '../../../shared/widgets/acciones.dart';
 import '../../../shared/widgets/contenido.dart';
+import '../../../shared/widgets/estados.dart';
 import '../domain/modelos_sesiones.dart';
 import 'formulario_recurrentes.dart';
+import 'formulario_sesion.dart';
 import 'providers_sesiones.dart';
 import 'widgets_sesion.dart';
 
@@ -20,6 +22,17 @@ class SesionesTab extends ConsumerStatefulWidget {
 
 class _SesionesTabState extends ConsumerState<SesionesTab> {
   int get _id => widget.asignaturaId;
+
+  Future<void> _nuevaSesion() async {
+    quitarAvisos(context);
+    final creada = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => FormularioSesion(asignaturaId: _id),
+      ),
+    );
+    if (creada != null && mounted) avisar(context, TD.sesionCreada);
+  }
 
   Future<void> _recurrentes() async {
     quitarAvisos(context);
@@ -49,11 +62,20 @@ class _SesionesTabState extends ConsumerState<SesionesTab> {
 
     return ListaAsync<ListaSesiones>(
       key: const Key('lista_sesiones'),
+      centrarVacio: false,
       valor: lista,
       onRefrescar: () => ref.refresh(listaSesionesProvider(_id).future),
       onReintentar: () => ref.invalidate(listaSesionesProvider(_id)),
       esVacio: (l) => l.items.isEmpty,
       mensajeVacio: TD.sinSesiones,
+      vacio: () => EstadoVacio(
+        mensaje: filtro == null ? TE.sinSesionesTodas : TD.sinSesiones,
+        titulo: filtro == null ? TE.sinSesionesTitulo : null,
+        icono: Icons.event_note_rounded,
+        etiquetaAccion: TE.crearSesion,
+        claveAccion: const Key('vacio_crear_sesion'),
+        onAccion: _nuevaSesion,
+      ),
       encabezado: [
         Wrap(
           spacing: 8,

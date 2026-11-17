@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/textos.dart';
 import '../../../core/config/textos_docente.dart';
 import '../../../core/router/rutas.dart';
 import '../../../shared/widgets/acciones.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
+import '../../../shared/widgets/estados.dart';
 import '../../inicio/domain/modelos_inicio.dart';
 import '../../inicio/presentation/inicio_estudiante.dart';
 import '../../inicio/presentation/providers_inicio.dart';
@@ -47,6 +49,11 @@ class _ListaRegistros extends ConsumerWidget {
       onReintentar: () => ref.invalidate(proveedor),
       esVacio: (l) => l.items.isEmpty,
       mensajeVacio: TR.sinRegistros,
+      vacio: () => const EstadoVacio(
+        mensaje: TR.sinRegistros,
+        icono: Icons.fact_check_rounded,
+        ayuda: Textos.ayudaSinAsistencia,
+      ),
       encabezado: encabezado,
       construir: (l) => [
         for (final r in l.items)

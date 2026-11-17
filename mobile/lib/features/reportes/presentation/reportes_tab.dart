@@ -7,7 +7,9 @@ import '../../../core/network/error_app.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../../core/time/reloj.dart';
 import '../../../shared/widgets/acciones.dart';
+import '../../../shared/widgets/componentes_hero.dart';
 import '../../../shared/widgets/contenido.dart';
+import '../../../shared/widgets/estados.dart';
 import '../../inicio/presentation/comunes_inicio.dart';
 import '../../sesiones/presentation/campos_formulario.dart';
 import '../../sesiones/presentation/providers_sesiones.dart';
@@ -19,8 +21,15 @@ import 'widgets_reportes.dart';
 /// Pestaña "Reportes" del detalle de asignatura: filtro de rango, totales,
 /// estudiantes (tabla o tarjetas), "Solo en riesgo" y exportación CSV.
 class ReportesTab extends ConsumerStatefulWidget {
-  const ReportesTab({super.key, required this.asignaturaId});
+  const ReportesTab({
+    super.key,
+    required this.asignaturaId,
+    this.alVerSesiones,
+  });
   final int asignaturaId;
+
+  /// Cambia a la pestaña Sesiones (botón del estado vacío).
+  final VoidCallback? alVerSesiones;
 
   @override
   ConsumerState<ReportesTab> createState() => _ReportesTabState();
@@ -100,6 +109,15 @@ class _ReportesTabState extends ConsumerState<ReportesTab> {
       onReintentar: () => ref.invalidate(reporteDetalladoProvider(_id)),
       esVacio: (r) => r.estudiantes.isEmpty,
       mensajeVacio: TR.sinReporte,
+      vacio: () => EstadoVacio(
+        mensaje: TR.sinReporte,
+        titulo: TE.sinProcesadasTitulo,
+        decoracion: const IlustracionEstadisticas(),
+        etiquetaAccion: TE.verSesiones,
+        iconoAccion: Icons.event_note_rounded,
+        claveAccion: const Key('vacio_ver_sesiones'),
+        onAccion: widget.alVerSesiones,
+      ),
       encabezado: [
         Form(
           key: _form,

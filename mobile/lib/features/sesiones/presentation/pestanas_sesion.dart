@@ -316,7 +316,6 @@ class _TabAsistencia extends ConsumerWidget {
                   ? 'Ver por estudiante e historial'
                   : 'Ver el detalle por estudiante',
               icono: Icons.edit_note_rounded,
-              color: ColorAzulejo.ambar,
               onTap: irAsistencia,
             ),
           ],

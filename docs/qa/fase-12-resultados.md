@@ -26,3 +26,6 @@ Registro de la ejecución: `.tools/qa-f12-final.txt`.
   - Estudiante: el porcentaje se muestra como "72,5 %" / "100 %" y la línea "Sesiones: N · A de N asistidas" (con 6 presentes + 1 tarde = 7 de 10). Se verifican el porcentaje y esa línea, además de los conteos y "En riesgo".
   - Estudiante con 0 sesiones: sigue sin porcentaje ni conteos y con `sin_sesiones_<id>`; la tarjeta con sesiones usa los textos nuevos.
 - Sin cambios necesarios en las demás pruebas (el botón del login usa la constante de texto).
+- Último ajuste visual (`TarjetaHero`, estados vacíos ilustrados): `flutter test` **323 / 323** y `flutter analyze` sin avisos; sin defectos de la app.
+- `inicios_test.dart`, Docente: `tarjeta_mis_asignaturas` es la tarjeta héroe (cifra, "asignaturas · 42 estudiantes" y `inicio_crear_sesion`); no navega y se entra con `nav_seccion`.
+- Nueva `test/vacios_ilustrados_test.dart` (2 pruebas): sesiones vacías con `vacio_crear_sesion`; dashboard vacío con `ilustracion_estadisticas` y `vacio_ver_sesiones` que abre Sesiones; Estudiante con `sin_sesiones_<id>` sin "%".

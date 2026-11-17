@@ -35,7 +35,16 @@ class ListaAsync<T> extends StatelessWidget {
     required this.esVacio,
     required this.mensajeVacio,
     this.encabezado = const [],
+    this.vacio,
+    this.centrarVacio = true,
   });
+
+  /// Si es `false`, el encabezado queda fijo arriba y el estado vacío debajo.
+  final bool centrarVacio;
+
+  /// Estado vacío propio (p. ej. con un botón de acción). Por defecto, un
+  /// [EstadoVacio] con [mensajeVacio].
+  final Widget Function()? vacio;
 
   final AsyncValue<T> valor;
   final Future<void> Function() onRefrescar;
@@ -49,6 +58,7 @@ class ListaAsync<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = valor;
     final List<Widget> cuerpo;
+    var mostrandoVacio = false;
     if (v.isLoading && (v.hasError || !v.hasValue)) {
       // Carga inicial o reintento tras un error.
       cuerpo = const [EstadoCargando()];
@@ -59,21 +69,39 @@ class ListaAsync<T> extends StatelessWidget {
           : const <Widget>[];
     } else {
       final d = v.requireValue;
-      cuerpo = esVacio(d) ? [EstadoVacio(mensaje: mensajeVacio)] : construir(d);
+      if (esVacio(d)) {
+        mostrandoVacio = true;
+        cuerpo = [vacio?.call() ?? EstadoVacio(mensaje: mensajeVacio)];
+      } else {
+        cuerpo = construir(d);
+      }
     }
     return RefreshIndicator(
       onRefresh: onRefrescar,
       // Listas cortas: se construyen completas (sin carga perezosa), lo que
       // evita saltos al hacer scroll y facilita las pruebas.
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppTheme.espacio * 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final w in [...encabezado, ...cuerpo])
-              ContenidoCentrado(child: w),
-          ],
+      child: LayoutBuilder(
+        builder: (context, caja) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppTheme.espacio * 2),
+          child: ConstrainedBox(
+            // Con el estado vacío, el contenido se centra en el espacio disponible.
+            constraints: BoxConstraints(
+              minHeight: (mostrandoVacio && centrarVacio)
+                  ? (caja.maxHeight - AppTheme.espacio * 4).clamp(0, 1e9)
+                  : 0,
+            ),
+            child: Column(
+              mainAxisAlignment: (mostrandoVacio && centrarVacio)
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final w in [...encabezado, ...cuerpo])
+                  ContenidoCentrado(child: w),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -98,7 +126,10 @@ class SeccionAsync<T> extends StatelessWidget {
     required this.construir,
     this.esVacio,
     this.mensajeVacio = '',
+    this.iconoVacio = Icons.inbox_rounded,
   });
+
+  final IconData iconoVacio;
 
   final String nombre;
   final AsyncValue<T> valor;
@@ -124,10 +155,11 @@ class SeccionAsync<T> extends StatelessWidget {
     }
     final d = v.requireValue;
     if (esVacio != null && esVacio!(d)) {
-      return Padding(
+      return EstadoVacio(
         key: Key('vacio_$nombre'),
-        padding: const EdgeInsets.all(16),
-        child: Text(mensajeVacio),
+        mensaje: mensajeVacio,
+        compacto: true,
+        icono: iconoVacio,
       );
     }
     return construir(d);

@@ -18,8 +18,12 @@ void main() {
     testWidgets('resumen y lista de asignaturas', (t) async {
       await montar(t, apiFeliz('Docente'), almacen: almacenConSesion('Docente'));
       expect(find.text(Textos.bienvenida('Ana Demo')), findsOneWidget);
-      // Rediseno: linea de resumen (conserva la Key) que ya no navega.
-      expect(t.widget<Text>(k('tarjeta_mis_asignaturas')).data, '2 asignaturas · 42 estudiantes');
+      // Tarjeta heroe: cifra grande, subtitulo y boton integrado; no navega.
+      final hero = textoTarjeta(t, 'tarjeta_mis_asignaturas');
+      expect(hero, contains(Textos.misAsignaturas));
+      expect(hero, contains('2'));
+      expect(hero, contains('asignaturas · 42 estudiantes'));
+      expect(find.descendant(of: k('tarjeta_mis_asignaturas'), matching: k('inicio_crear_sesion')), findsOneWidget);
       await tocar(t, 'tarjeta_mis_asignaturas');
       expect(k('mis_asignaturas_docente'), findsNothing, reason: 'la linea no navega');
       await tocar(t, 'nav_seccion');

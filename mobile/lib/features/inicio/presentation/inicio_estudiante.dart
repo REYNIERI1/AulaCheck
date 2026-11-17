@@ -6,12 +6,14 @@ import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_hero.dart';
 import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
-import '../../../shared/widgets/icono_texto.dart';
+import '../../../shared/widgets/estados.dart';
 import '../domain/modelos_inicio.dart';
 import 'comunes_inicio.dart';
+import 'perfil_estudiante.dart';
 import 'providers_inicio.dart';
 
 /// Inicio del Estudiante: "Mis clases" y "Mi asistencia" por asignatura.
@@ -34,6 +36,8 @@ class InicioEstudiante extends ConsumerWidget {
         mensajeVacio: Textos.sinAsistencia,
         encabezado: const [
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
+          SizedBox(height: 8),
+          _HeroEstudiante(),
           _MisClases(),
           TituloBloque(Textos.miAsistencia),
         ],
@@ -45,6 +49,42 @@ class InicioEstudiante extends ConsumerWidget {
                   context.push(Rutas.estudianteAsignatura(r.asignaturaId)),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta héroe: % de asistencia global (presentes + tardes sobre sesiones,
+/// sumando las asignaturas). Sin sesiones procesadas muestra el estado vacío.
+class _HeroEstudiante extends ConsumerWidget {
+  const _HeroEstudiante();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(resumenAsistenciaProvider).value;
+    if (l == null || l.isEmpty) return const SizedBox.shrink();
+    final g = ResumenGlobal.de(l);
+    if (g.sesiones == 0) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TarjetaHero(
+          key: const Key('hero_estudiante'),
+          etiqueta: Textos.miAsistencia,
+          cifra: '—',
+          subtitulo:
+              '${Textos.sinSesionesProcesadas}. ${Textos.ayudaSinAsistencia}',
+          icono: Icons.hourglass_empty_rounded,
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TarjetaHero(
+        key: const Key('hero_estudiante'),
+        etiqueta: 'Asistencia global',
+        cifra: g.porcentajeTexto,
+        subtitulo: '${g.asistidas} de ${g.sesiones} sesiones',
+        icono: Icons.fact_check_rounded,
       ),
     );
   }
@@ -158,14 +198,12 @@ class TarjetaResumenAsistencia extends StatelessWidget {
               const SizedBox(height: 12),
               if (r.sesiones == 0)
                 // Sin sesiones procesadas: no se muestra un "0 %" engañoso ni conteos en 0.
-                IconoTexto(
+                EstadoVacio(
                   key: Key('sin_sesiones_${r.asignaturaId}'),
+                  compacto: true,
                   icono: Icons.hourglass_empty_rounded,
-                  texto: Textos.sinSesionesProcesadas,
-                  color: tema.colorScheme.onSurfaceVariant,
-                  estilo: tema.textTheme.bodyLarge?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
-                  ),
+                  mensaje: Textos.sinSesionesProcesadas,
+                  ayuda: Textos.ayudaSinAsistencia,
                 )
               else ...[
                 Semantics(

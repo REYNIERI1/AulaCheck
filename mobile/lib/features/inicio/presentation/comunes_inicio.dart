@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/textos.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../auth/presentation/sesion_controller.dart';
@@ -30,15 +31,7 @@ class TituloSeccion extends StatelessWidget {
   final String texto;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Semantics(
-        header: true,
-        child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TituloBloque(texto);
 }
 
 /// Conteo de un estado de asistencia: ícono + etiqueta + número (nunca solo color).

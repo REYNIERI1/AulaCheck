@@ -83,8 +83,14 @@ class _DetalleAsignaturaScreenState
         controller: _tabs,
         children: [
           SesionesTab(asignaturaId: id),
-          DashboardTab(asignaturaId: id),
-          ReportesTab(asignaturaId: id),
+          DashboardTab(
+            asignaturaId: id,
+            alVerSesiones: () => _tabs.animateTo(0),
+          ),
+          ReportesTab(
+            asignaturaId: id,
+            alVerSesiones: () => _tabs.animateTo(0),
+          ),
           ParametrosTab(asignaturaId: id),
         ],
       ),

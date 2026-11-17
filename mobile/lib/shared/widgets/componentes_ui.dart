@@ -92,7 +92,11 @@ class TarjetaIndicador extends StatelessWidget {
     this.color = ColorAzulejo.azul,
     this.verde = false,
     this.onTap,
+    this.compacta = false,
   });
+
+  /// Versión pequeña para filas de tres tarjetas.
+  final bool compacta;
 
   final String etiqueta;
   final String valor;
@@ -117,23 +121,36 @@ class TarjetaIndicador extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(compacta ? 10 : 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconoAzulejo(icono, color: verde ? ColorAzulejo.verde : color),
-                const SizedBox(height: 10),
+                IconoAzulejo(
+                  icono,
+                  color: verde ? ColorAzulejo.verde : color,
+                  tamano: compacta ? 36 : 44,
+                ),
+                SizedBox(height: compacta ? 6 : 10),
                 Text(
                   etiqueta,
-                  style: tema.textTheme.bodyMedium?.copyWith(
-                    color: tema.colorScheme.onSurfaceVariant,
-                  ),
+                  style:
+                      (compacta
+                              ? tema.textTheme.bodySmall
+                              : tema.textTheme.bodyMedium)
+                          ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
                 ),
-                Text(
-                  valor,
-                  style: tema.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    valor,
+                    style: TextStyle(
+                      fontSize: compacta ? 28 : 34,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: verde ? Paleta.verde : tema.colorScheme.primary,
+                    ),
                   ),
                 ),
               ],
@@ -252,7 +269,11 @@ class FilaLista extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(child: trailing!),
                   ],
-                  if (onTap != null) const Icon(Icons.chevron_right_rounded),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: tema.colorScheme.primary,
+                    ),
                 ],
               ),
             ),
@@ -606,6 +627,17 @@ class TituloBloque extends StatelessWidget {
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Row(
         children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 4,
+              height: 20,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
           Expanded(
             child: Semantics(
               header: true,

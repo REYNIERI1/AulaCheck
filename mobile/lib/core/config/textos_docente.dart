@@ -166,7 +166,7 @@ abstract final class TD {
   static const asistenciaPorSesion = 'Asistencia por sesión (%)';
   static const distribucion = 'Distribución por estado';
   static const sinProcesadas =
-      'Aún no hay sesiones procesadas. El dashboard se llenará cuando procese la asistencia de una sesión.';
+      'El dashboard se llenará cuando procese la asistencia de una sesión.';
   static const sinRiesgo = 'Ningún estudiante está en riesgo.';
 
   // Parámetros
@@ -209,7 +209,7 @@ abstract final class TR {
   static const totales = 'Totales';
   static const estudiantes = 'Estudiantes';
   static const sinReporte =
-      'No hay registros de asistencia de sesiones procesadas en este rango.';
+      'Los reportes se llenarán cuando procese la asistencia de una sesión.';
   static const sinEnRiesgo = 'Ningún estudiante está en riesgo en este rango.';
   static const enRiesgo = 'En riesgo';
   static const matriculaRetirada = 'Matrícula retirada';
@@ -231,4 +231,13 @@ abstract final class TR {
   static const exportarCsv = 'Exportar CSV';
   static const exportando = 'Exportando...';
   static String exportado(String nombre) => 'Archivo listo: $nombre';
+}
+
+/// Textos de los estados vacíos ilustrados.
+abstract final class TE {
+  static const sinSesionesTitulo = 'Aún no hay sesiones';
+  static const sinProcesadasTitulo = 'Aún no hay sesiones procesadas';
+  static const sinSesionesTodas = 'Cree la primera sesión de esta asignatura.';
+  static const verSesiones = 'Ver sesiones';
+  static const crearSesion = 'Crear sesión';
 }

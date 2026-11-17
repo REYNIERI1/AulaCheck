@@ -6,7 +6,9 @@ import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_hero.dart';
 import '../../../shared/widgets/componentes_ui.dart';
+import '../../../shared/widgets/estados.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
 import '../../dashboard/data/dashboard_repository.dart';
@@ -76,23 +78,25 @@ class InicioDocente extends ConsumerWidget {
         mensajeVacio: Textos.sinAsignaturasDocente,
         encabezado: const [
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
-          TituloBloque(Textos.misAsignaturas),
+          SizedBox(height: 8),
         ],
         construir: (l) => [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SizedBox(
-              width: double.infinity,
-              child: Text(
-                '${l.length} ${l.length == 1 ? 'asignatura' : 'asignaturas'} · '
+          TarjetaHero(
+            key: const Key('tarjeta_mis_asignaturas'),
+            etiqueta: Textos.misAsignaturas,
+            cifra: '${l.length}',
+            subtitulo:
+                '${l.length == 1 ? 'asignatura' : 'asignaturas'} · '
                 '${l.fold<int>(0, (a, x) => a + x.estudiantesMatriculados)} estudiantes',
-                key: const Key('tarjeta_mis_asignaturas'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
+            icono: Icons.class_rounded,
+            accion: BotonHero(
+              key: const Key('inicio_crear_sesion'),
+              texto: Textos.crearSesion,
+              icono: Icons.add_rounded,
+              onPressed: () => _crearSesion(context, l),
             ),
           ),
+          const TituloBloque(Textos.misAsignaturas),
           for (final a in l)
             FilaLista(
               key: Key('inicio_asignatura_${a.id}'),
@@ -102,16 +106,7 @@ class InicioDocente extends ConsumerWidget {
               icono: Icons.menu_book_rounded,
               onTap: () => context.push(_ruta(a.id)),
             ),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const Key('inicio_crear_sesion'),
-              onPressed: () => _crearSesion(context, l),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text(Textos.crearSesion),
-            ),
-          ),
-          _SesionesRecientes(l),
+          _SesionesRecientes(l, () => _crearSesion(context, l)),
         ],
       ),
     );
@@ -121,15 +116,38 @@ class InicioDocente extends ConsumerWidget {
 /// Sesiones recientes con el porcentaje real del reporte de su asignatura
 /// (solo si la sesión está procesada; si no, su estado en un chip neutro).
 class _SesionesRecientes extends ConsumerWidget {
-  const _SesionesRecientes(this.asignaturas);
+  const _SesionesRecientes(this.asignaturas, this.alCrear);
   final List<AsignaturaDocente> asignaturas;
+  final VoidCallback alCrear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Sin datos (cargando o error) la sección no se muestra: no es crítica.
     final sesiones = ref.watch(sesionesRecientesProvider).value;
-    if (sesiones == null || sesiones.isEmpty) {
-      return const SizedBox.shrink();
+    if (sesiones == null) return const SizedBox.shrink();
+    if (sesiones.isEmpty) {
+      return Column(
+        key: const Key('sesiones_recientes'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TituloBloque(Textos.sesionesRecientes),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: EstadoVacio(
+                key: const Key('reciente_vacio'),
+                compacto: true,
+                icono: Icons.event_note_rounded,
+                mensaje: Textos.sinSesionesRecientes,
+                titulo: Textos.aunNoHaySesiones,
+                etiquetaAccion: Textos.crearSesion,
+                claveAccion: const Key('reciente_crear_sesion'),
+                onAccion: alCrear,
+              ),
+            ),
+          ),
+        ],
+      );
     }
     return Column(
       key: const Key('sesiones_recientes'),
@@ -163,7 +181,6 @@ class _FilaSesion extends ConsumerWidget {
       subtitulo:
           '${s.asignaturaCodigo} · ${formatearFecha(s.inicioProgramadoUtc)}',
       icono: Icons.videocam_rounded,
-      color: ColorAzulejo.violeta,
       trailing: pct != null
           ? ChipPorcentaje(formatearPorcentaje(pct), porcentaje: pct)
           : _ChipEstado(s.estadoApi),

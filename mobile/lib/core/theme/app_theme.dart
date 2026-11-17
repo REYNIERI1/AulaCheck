@@ -98,7 +98,12 @@ abstract final class AppTheme {
         dividerColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
-        shape: forma,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radioTarjeta),
+          side: BorderSide(
+            color: claro ? const Color(0xFFD6E3FA) : const Color(0xFF2A3A5C),
+          ),
+        ),
         color: claro ? Colors.white : Paleta.tarjetaOscura,
         elevation: claro ? 1.5 : 0,
         shadowColor: claro

@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos_docente.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_hero.dart';
 import '../../../shared/widgets/contenido.dart';
+import '../../../shared/widgets/estados.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../../shared/widgets/tarjeta_info.dart';
 import '../../inicio/presentation/comunes_inicio.dart';
@@ -17,8 +19,15 @@ import '../domain/modelos_dashboard.dart';
 /// Dashboard de la asignatura: tarjetas, barras por sesión, dona por estado y
 /// lista de estudiantes en riesgo. Solo sesiones Procesadas.
 class DashboardTab extends ConsumerWidget {
-  const DashboardTab({super.key, required this.asignaturaId});
+  const DashboardTab({
+    super.key,
+    required this.asignaturaId,
+    this.alVerSesiones,
+  });
   final int asignaturaId;
+
+  /// Cambia a la pestaña Sesiones (botón del estado vacío).
+  final VoidCallback? alVerSesiones;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,6 +40,15 @@ class DashboardTab extends ConsumerWidget {
           ref.invalidate(reporteAsignaturaProvider(asignaturaId)),
       esVacio: (r) => r.sinDatos,
       mensajeVacio: TD.sinProcesadas,
+      vacio: () => EstadoVacio(
+        mensaje: TD.sinProcesadas,
+        titulo: TE.sinProcesadasTitulo,
+        decoracion: const IlustracionEstadisticas(),
+        etiquetaAccion: TE.verSesiones,
+        iconoAccion: Icons.event_note_rounded,
+        claveAccion: const Key('vacio_ver_sesiones'),
+        onAccion: alVerSesiones,
+      ),
       construir: (r) => [
         TarjetaInfo(
           key: const Key('dash_sesiones'),

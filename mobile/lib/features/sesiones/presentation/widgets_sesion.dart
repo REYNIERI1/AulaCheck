@@ -57,7 +57,6 @@ class TarjetaSesion extends ConsumerWidget {
               context.push('${ref.read(prefijoRolProvider)}/sesiones/${s.id}'),
           child: ConAzulejo(
             icono: Icons.videocam_rounded,
-            color: ColorAzulejo.violeta,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_hero.dart';
 import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
@@ -55,11 +56,22 @@ class InicioAdministrador extends ConsumerWidget {
         mensajeVacio: '',
         encabezado: const [
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
+          SizedBox(height: 8),
         ],
         construir: (c) => [
-          RejillaDos(
+          TarjetaHero(
+            key: const Key('tarjeta_sesiones_hoy'),
+            etiqueta: Textos.sesionesHoy,
+            cifra: hoy.hasValue ? '${hoy.value}' : '—',
+            subtitulo:
+                '${c.asignaturas} asignaturas · ${c.estudiantes} estudiantes',
+            icono: Icons.event_available_rounded,
+          ),
+          const SizedBox(height: 8),
+          _FilaIndicadores(
             hijos: [
               TarjetaIndicador(
+                compacta: true,
                 key: const Key('tarjeta_asignaturas'),
                 etiqueta: Textos.asignaturas,
                 valor: '${c.asignaturas}',
@@ -68,25 +80,18 @@ class InicioAdministrador extends ConsumerWidget {
                 onTap: () => context.push(Rutas.adminAsignaturas),
               ),
               TarjetaIndicador(
+                compacta: true,
                 key: const Key('tarjeta_estudiantes'),
                 etiqueta: Textos.estudiantes,
                 valor: '${c.estudiantes}',
                 icono: Icons.school_rounded,
-                color: ColorAzulejo.verde,
               ),
               TarjetaIndicador(
+                compacta: true,
                 key: const Key('tarjeta_usuarios'),
                 etiqueta: Textos.usuarios,
                 valor: '${c.usuarios}',
                 icono: Icons.group_rounded,
-                color: ColorAzulejo.violeta,
-              ),
-              TarjetaIndicador(
-                key: const Key('tarjeta_sesiones_hoy'),
-                etiqueta: Textos.sesionesHoy,
-                valor: hoy.hasValue ? '${hoy.value}' : '—',
-                icono: Icons.event_available_rounded,
-                color: ColorAzulejo.ambar,
               ),
             ],
           ),
@@ -95,7 +100,6 @@ class InicioAdministrador extends ConsumerWidget {
             titulo: Textos.sincronizacionCanvas,
             subtitulo: subtituloSync,
             icono: Icons.sync_alt_rounded,
-            color: ColorAzulejo.cian,
             onTap: () => context.go(Rutas.adminCanvas),
           ),
           const TituloBloque(Textos.accesosRapidos),
@@ -111,7 +115,6 @@ class InicioAdministrador extends ConsumerWidget {
                 key: const Key('acceso_canvas'),
                 etiqueta: Textos.navCanvas,
                 icono: Icons.sync_alt_rounded,
-                color: ColorAzulejo.cian,
                 onTap: () => context.go(Rutas.adminCanvas),
               ),
             ],
@@ -120,6 +123,30 @@ class InicioAdministrador extends ConsumerWidget {
             padding: EdgeInsets.only(top: 8),
             child: Text(Textos.gestionPendiente),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tres tarjetas compactas en una fila (con texto muy grande, 2 + 1 columnas).
+class _FilaIndicadores extends StatelessWidget {
+  const _FilaIndicadores({required this.hijos});
+  final List<Widget> hijos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return RejillaDos(hijos: hijos);
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < hijos.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: hijos[i]),
+          ],
         ],
       ),
     );

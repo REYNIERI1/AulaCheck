@@ -29,6 +29,18 @@ Capturas reales en el emulador exclusivo (API real, Android 16) de login, Admini
 - Flutter **321/321** y `flutter analyze` sin avisos. Se ajustaron 3 pruebas de `inicios_test.dart` por cambios visuales legítimos.
 - La clase de demostración de las capturas se creó por la API (sesión `[VERIF]` procesada) y se eliminó después; la huella de AulaCheckDB quedó idéntica.
 
+## Ajuste de intensidad y estados vacíos (16-nov-2026)
+A pedido del usuario ("demasiado gris, poco azul"), sin otro rediseño:
+- **Más azul:** tarjetas con borde azul suave, azulejos e íconos azules, cifras de métricas en azul, títulos con barra azul, botones y chevrons azules; fondo claro y tarjetas blancas.
+- **Tarjeta principal** (`TarjetaHero`, degradado azul) con datos reales en cada inicio:
+  - Administrador: "Sesiones hoy", con tres métricas compactas debajo.
+  - Docente: sus asignaturas y estudiantes, con "Crear sesión" integrado.
+  - Estudiante: asistencia global real (presentes + tardes sobre sesiones procesadas); si no hay sesiones procesadas, un mensaje de estado vacío y no un 0 %.
+- **Estados vacíos ilustrados** (`EstadoVacioIlustrado`): círculo azul con ícono, texto de ayuda y una acción útil ("Crear sesión", "Ver sesiones"), en sesiones, dashboard, reportes, "Sesiones recientes", pantallas del estudiante y listas del detalle de sesión. El dashboard vacío usa una ilustración decorativa sin cifras.
+- **Distribución:** filtros fijos arriba en la lista de sesiones, texto de ayuda sin repetir, "Sesiones hoy" sin duplicar y espaciado entre el chip y la tarjeta principal.
+- **Pruebas:** Flutter **323/323** y `flutter analyze` sin avisos (1 prueba ajustada y 1 archivo nuevo de estados vacíos). Capturas reales en el emulador exclusivo con y sin datos (la clase de demostración se creó por la API y se eliminó; huella de AulaCheckDB idéntica).
+- **Pendiente menor (P-24):** las cifras de las tarjetas del dashboard de la asignatura siguen en color oscuro, no en azul como el resto de las métricas.
+
 ## No incluido a propósito (la API no lo soporta)
 - Campana de notificaciones y "Pausar" sesión.
 - Nombre del profesor en "Mis clases".

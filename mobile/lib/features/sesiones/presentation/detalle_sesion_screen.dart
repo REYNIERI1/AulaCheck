@@ -134,38 +134,40 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
     tono: ColorAzulejo.azul,
     texto: TD.participaciones,
     icono: Icons.groups_rounded,
-    color: Paleta.azul,
     onPressed: () => _tabs.animateTo(1),
   );
 
-  List<Widget> _acciones(SesionClase s) {
+  /// Acción principal (botón ancho: azul, o rojo para Finalizar) y acciones
+  /// secundarias (fila de azulejos de igual ancho).
+  Widget _acciones(SesionClase s) {
     final prefijo = ref.read(prefijoRolProvider);
     void irAsistencia() => context.push('$prefijo/sesiones/${s.id}/asistencia');
     final libre = !_ocupado;
+    Widget? principal;
+    var secundarias = <Widget>[];
     switch (s.estado) {
       case EstadoSesionClase.programada:
-        return [
-          BotonAccion(
-            key: const Key('accion_iniciar'),
-            tono: ColorAzulejo.verde,
-            texto: TD.iniciar,
-            icono: Icons.play_arrow,
-            primario: true,
-            onPressed: libre
-                ? () => _transicion(
-                    s,
-                    titulo: TD.iniciar,
-                    pregunta: TD.confirmarIniciar,
-                    exito: TD.sesionIniciada,
-                    accion: (r) => r.iniciar(s.id),
-                  )
-                : null,
-          ),
+        principal = BotonAccion(
+          key: const Key('accion_iniciar'),
+          texto: TD.iniciar,
+          icono: Icons.play_arrow_rounded,
+          primario: true,
+          onPressed: libre
+              ? () => _transicion(
+                  s,
+                  titulo: TD.iniciar,
+                  pregunta: TD.confirmarIniciar,
+                  exito: TD.sesionIniciada,
+                  accion: (r) => r.iniciar(s.id),
+                )
+              : null,
+        );
+        secundarias = [
           BotonAccion(
             key: const Key('accion_editar'),
             tono: ColorAzulejo.azul,
             texto: TD.editar,
-            icono: Icons.edit,
+            icono: Icons.edit_rounded,
             onPressed: libre ? () => _editar(s) : null,
           ),
           BotonAccion(
@@ -177,76 +179,77 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
           ),
         ];
       case EstadoSesionClase.enCurso:
-        return [
-          BotonAccion(
-            key: const Key('accion_finalizar'),
-            tono: ColorAzulejo.rojo,
-            texto: TD.finalizar,
-            icono: Icons.stop_rounded,
-            color: Paleta.rojo,
-            onPressed: libre
-                ? () => _transicion(
-                    s,
-                    titulo: TD.finalizar,
-                    pregunta: TD.confirmarFinalizar,
-                    exito: TD.sesionFinalizada,
-                    accion: (r) => r.finalizar(s.id),
-                  )
-                : null,
-          ),
-          _botonParticipantes(),
-        ];
+        principal = BotonAccion(
+          key: const Key('accion_finalizar'),
+          texto: TD.finalizar,
+          icono: Icons.stop_rounded,
+          color: Paleta.rojo,
+          onPressed: libre
+              ? () => _transicion(
+                  s,
+                  titulo: TD.finalizar,
+                  pregunta: TD.confirmarFinalizar,
+                  exito: TD.sesionFinalizada,
+                  accion: (r) => r.finalizar(s.id),
+                )
+              : null,
+        );
+        secundarias = [_botonParticipantes()];
       case EstadoSesionClase.finalizada:
-        return [
-          _botonParticipantes(),
+        principal = BotonAccion(
+          key: const Key('accion_procesar'),
+          texto: TD.procesar,
+          icono: Icons.fact_check_rounded,
+          primario: true,
+          onPressed: libre
+              ? () => _bloqueado(() => procesarAsistencia(context, ref, s))
+              : null,
+        );
+        secundarias = [
           BotonAccion(
             key: const Key('accion_vista_previa'),
             tono: ColorAzulejo.azul,
             texto: TD.vistaPrevia,
-            icono: Icons.preview,
+            icono: Icons.preview_rounded,
             onPressed: irAsistencia,
           ),
-          BotonAccion(
-            key: const Key('accion_procesar'),
-            tono: ColorAzulejo.verde,
-            texto: TD.procesar,
-            icono: Icons.fact_check,
-            primario: true,
-            onPressed: libre
-                ? () => _bloqueado(() => procesarAsistencia(context, ref, s))
-                : null,
-          ),
+          _botonParticipantes(),
         ];
       case EstadoSesionClase.procesada:
-        return [
-          _botonParticipantes(),
-          BotonAccion(
-            key: const Key('accion_ver_asistencia'),
-            tono: ColorAzulejo.azul,
-            texto: TD.verAsistencia,
-            icono: Icons.fact_check,
-            primario: true,
-            onPressed: irAsistencia,
-          ),
+        principal = BotonAccion(
+          key: const Key('accion_ver_asistencia'),
+          texto: TD.verAsistencia,
+          icono: Icons.fact_check_rounded,
+          primario: true,
+          onPressed: irAsistencia,
+        );
+        secundarias = [
           BotonAccion(
             key: const Key('accion_recalcular'),
-            tono: ColorAzulejo.ambar,
+            tono: ColorAzulejo.azul,
             texto: TD.recalcular,
-            icono: Icons.refresh,
+            icono: Icons.refresh_rounded,
             onPressed: libre
                 ? () => _bloqueado(() => recalcularAsistencia(context, ref, s))
                 : null,
           ),
+          _botonParticipantes(),
         ];
       case EstadoSesionClase.cancelada:
       case null:
-        return const [
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text(TD.sinAcciones, key: Key('sin_acciones')),
-          ),
-        ];
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text(TD.sinAcciones, key: Key('sin_acciones')),
+        );
     }
+    return Column(
+      key: const Key('acciones_sesion'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        principal,
+        FilaAcciones(hijos: secundarias),
+      ],
+    );
   }
 
   @override
@@ -277,7 +280,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
         mensajeVacio: '',
         construir: (s) => [
           _Datos(s),
-          FilaAcciones(hijos: _acciones(s)),
+          _acciones(s),
           SeccionReunion(
             sesion: s,
             pie: (context, onVincular, puedeVincular) => PestanasSesion(

@@ -80,6 +80,7 @@ abstract final class Textos {
   static const crearSesion = 'Crear sesión';
   static const elegirAsignatura = 'Elegir asignatura';
   static const sinSesionesRecientes = 'No hay sesiones recientes.';
+  static const aunNoHaySesiones = 'Aún no hay sesiones';
   static String asistidasDe(int a, int m) => '$a de $m asistidas';
   static const sinAsignaturasDocente =
       'No tiene asignaturas asignadas por ahora.';
@@ -100,6 +101,8 @@ abstract final class Textos {
   static const verDetalle = 'Ver detalle';
   static const sesiones = 'Sesiones';
   static const sinSesionesProcesadas = 'Aún no hay sesiones procesadas';
+  static const ayudaSinAsistencia =
+      'Cuando su docente procese una clase verá aquí su asistencia.';
   static const asistencia = 'Asistencia';
   static const totalMatriculados = 'Estudiantes matriculados';
 
