@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/textos.dart';
 import '../../../core/config/textos_docente.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/acciones.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/icono_texto.dart';
@@ -54,8 +55,8 @@ class _TarjetaAsignatura extends StatelessWidget {
         excludeSemantics: true,
         child: InkWell(
           onTap: () => context.push('$prefijo/asignaturas/${a.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          child: ConAzulejo(
+            icono: Icons.class_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

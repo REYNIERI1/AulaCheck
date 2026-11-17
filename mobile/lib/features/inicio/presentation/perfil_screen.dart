@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/network/mapeo_errores.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
 import '../../auth/domain/modelos_auth.dart';
@@ -77,6 +78,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
         ],
         construir: (p) => [
+          _CabeceraPerfil(p),
           _DatosPerfil(p),
           // Fase 12: perfil ampliado del Estudiante.
           if (p.rol == Rol.estudiante) const PerfilEstudianteExtra(),
@@ -167,6 +169,38 @@ class _DatosPerfil extends StatelessWidget {
               Icons.access_time,
               'perfil_ultimo_acceso',
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Avatar con iniciales, nombre y rol en la parte superior del perfil.
+class _CabeceraPerfil extends StatelessWidget {
+  const _CabeceraPerfil(this.p);
+  final PerfilResponse p;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Padding(
+      key: const Key('perfil_avatar'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 36,
+              backgroundColor: tema.colorScheme.primary,
+              child: Text(
+                iniciales(p.nombreCompleto),
+                style: tema.textTheme.headlineSmall?.copyWith(
+                  color: tema.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

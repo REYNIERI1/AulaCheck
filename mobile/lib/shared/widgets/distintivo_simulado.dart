@@ -10,7 +10,9 @@ class DistintivoSimulado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final fondo = oscuro ? const Color(0xFF1F2F55) : const Color(0xFFE6EEFC);
+    final texto = oscuro ? const Color(0xFFB7CCFF) : const Color(0xFF17428F);
     return Semantics(
       label: '${Textos.datosSimulados}. ${Textos.datosSimuladosDescripcion}',
       container: true,
@@ -21,15 +23,15 @@ class DistintivoSimulado extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: esquema.tertiaryContainer,
+            color: fondo,
             borderRadius: BorderRadius.circular(8),
           ),
           child: IconoTexto(
             icono: Icons.science_outlined,
             texto: Textos.datosSimulados,
-            color: esquema.onTertiaryContainer,
+            color: texto,
             estilo: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: esquema.onTertiaryContainer),
+                ?.copyWith(color: texto),
           ),
         ),
       ),

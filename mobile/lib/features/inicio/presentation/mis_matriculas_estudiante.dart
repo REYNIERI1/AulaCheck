@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/textos.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../domain/modelos_inicio.dart';
@@ -44,8 +45,8 @@ class _TarjetaMatricula extends StatelessWidget {
             '${m.codigo} ${m.nombre}. Sección ${m.seccion}. '
             'Periodo ${m.periodo}. Matrícula ${m.estado}',
         excludeSemantics: true,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+        child: ConAzulejo(
+          icono: Icons.menu_book_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

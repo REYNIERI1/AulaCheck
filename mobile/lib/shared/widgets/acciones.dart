@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/textos_docente.dart';
 import '../../core/network/error_app.dart';
 import '../../core/network/mapeo_errores.dart';
+import 'componentes_ui.dart';
 
 /// Muestra un mensaje breve (SnackBar).
 void avisar(BuildContext context, String mensaje) {
@@ -110,6 +111,8 @@ class BotonAccion extends StatelessWidget {
     required this.icono,
     required this.onPressed,
     this.primario = false,
+    this.color,
+    this.tono,
   });
 
   final String texto;
@@ -117,8 +120,16 @@ class BotonAccion extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool primario;
 
+  /// Color de relleno (p. ej. rojo para Finalizar). Implica botón relleno.
+  final Color? color;
+
+  /// Si se indica, el botón es un azulejo (ícono sobre la etiqueta) de color
+  /// suave; se usa en filas de acciones de igual ancho ([FilaAcciones]).
+  final ColorAzulejo? tono;
+
   @override
   Widget build(BuildContext context) {
+    if (tono != null) return _azulejo(context, tono!);
     final hijo = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -135,9 +146,85 @@ class BotonAccion extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: primario
-          ? FilledButton(onPressed: onPressed, style: estilo, child: hijo)
+      child: (primario || color != null)
+          ? FilledButton(
+              onPressed: onPressed,
+              style: color == null
+                  ? estilo
+                  : estilo.merge(
+                      ButtonStyle(
+                        backgroundColor: WidgetStatePropertyAll(color),
+                        foregroundColor: const WidgetStatePropertyAll(
+                          Colors.white,
+                        ),
+                      ),
+                    ),
+              child: hijo,
+            )
           : OutlinedButton(onPressed: onPressed, style: estilo, child: hijo),
+    );
+  }
+
+  Widget _azulejo(BuildContext context, ColorAzulejo t) {
+    final b = Theme.of(context).brightness;
+    final fg = b == Brightness.dark ? Colors.white : t.icono;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 76)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.disabled)
+                ? t.fondoEn(b).withValues(alpha: 0.5)
+                : t.fondoEn(b),
+          ),
+          foregroundColor: WidgetStatePropertyAll(fg),
+          elevation: const WidgetStatePropertyAll(0),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icono, size: 26),
+            const SizedBox(height: 4),
+            Text(
+              texto,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila de acciones de igual ancho: hasta 3 columnas, con salto de línea.
+/// Con texto muy grande baja a 2 o 1 columna para que las etiquetas quepan.
+class FilaAcciones extends StatelessWidget {
+  const FilaAcciones({super.key, required this.hijos});
+  final List<Widget> hijos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hijos.isEmpty) return const SizedBox.shrink();
+    final escala = MediaQuery.textScalerOf(context).scale(1);
+    final maxCols = escala > 1.8 ? 1 : (escala > 1.3 ? 2 : 3);
+    final cols = hijos.length < maxCols ? hijos.length : maxCols;
+    return LayoutBuilder(
+      builder: (context, c) {
+        const sep = 8.0;
+        final w = (c.maxWidth - sep * (cols - 1)) / cols;
+        return Wrap(
+          spacing: sep,
+          children: [for (final h in hijos) SizedBox(width: w, child: h)],
+        );
+      },
     );
   }
 }

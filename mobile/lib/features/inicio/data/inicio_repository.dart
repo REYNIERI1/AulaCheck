@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_cliente.dart';
 import '../../../core/network/error_app.dart';
 import '../../../core/network/mapeo_errores.dart';
+import '../../sesiones/domain/modelos_sesiones.dart';
 import '../domain/modelos_inicio.dart';
 
 /// Lecturas de las pantallas de inicio. Lanza [ErrorApp].
@@ -72,3 +73,22 @@ class InicioRepository {
 final inicioRepositoryProvider = Provider<InicioRepository>(
   (ref) => InicioRepository(ref.watch(dioProvider)),
 );
+
+/// Sesiones de un rango de instantes UTC (`desde ≤ inicio < hasta`). Sin
+/// cambios de contrato: usa `GET /api/sesiones` con sus filtros existentes.
+extension SesionesDeRango on InicioRepository {
+  Future<PaginaSesiones> sesionesEntre(
+    DateTime desdeUtc,
+    DateTime hastaUtc, {
+    int tamano = 50,
+  }) => _get(
+    '/api/sesiones',
+    (d) => PaginaSesiones.fromJson((d as Map).cast<String, dynamic>()),
+    query: {
+      'desde': desdeUtc.toUtc().toIso8601String(),
+      'hasta': hastaUtc.toUtc().toIso8601String(),
+      'pagina': 1,
+      'tamano': tamano,
+    },
+  );
+}

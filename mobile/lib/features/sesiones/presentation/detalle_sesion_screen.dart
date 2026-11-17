@@ -5,15 +5,17 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/textos_docente.dart';
 import '../../../core/network/mapeo_errores.dart';
 import '../../../core/time/reloj.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/acciones.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../asistencia/presentation/acciones_asistencia.dart';
 import '../../asistencia/presentation/providers_asistencia.dart';
-import '../../inicio/presentation/comunes_inicio.dart';
 import '../../zoom/presentation/seccion_reunion.dart';
 import '../data/sesiones_repository.dart';
 import '../domain/modelos_sesiones.dart';
 import 'formulario_sesion.dart';
+import 'pestanas_sesion.dart';
 import 'providers_sesiones.dart';
 import 'widgets_sesion.dart';
 
@@ -27,8 +29,20 @@ class DetalleSesionScreen extends ConsumerStatefulWidget {
       _DetalleSesionScreenState();
 }
 
-class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
+class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
+    with SingleTickerProviderStateMixin {
   bool _ocupado = false;
+  late final TabController _tabs = TabController(length: 5, vsync: this)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
   int get _id => widget.sesionId;
 
   void _invalidar(SesionClase s) =>
@@ -114,6 +128,16 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
     }
   }
 
+  /// Lleva a la pestaña "Participantes".
+  Widget _botonParticipantes() => BotonAccion(
+    key: const Key('accion_participantes'),
+    tono: ColorAzulejo.azul,
+    texto: TD.participaciones,
+    icono: Icons.groups_rounded,
+    color: Paleta.azul,
+    onPressed: () => _tabs.animateTo(1),
+  );
+
   List<Widget> _acciones(SesionClase s) {
     final prefijo = ref.read(prefijoRolProvider);
     void irAsistencia() => context.push('$prefijo/sesiones/${s.id}/asistencia');
@@ -123,6 +147,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
         return [
           BotonAccion(
             key: const Key('accion_iniciar'),
+            tono: ColorAzulejo.verde,
             texto: TD.iniciar,
             icono: Icons.play_arrow,
             primario: true,
@@ -138,12 +163,14 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
           ),
           BotonAccion(
             key: const Key('accion_editar'),
+            tono: ColorAzulejo.azul,
             texto: TD.editar,
             icono: Icons.edit,
             onPressed: libre ? () => _editar(s) : null,
           ),
           BotonAccion(
             key: const Key('accion_cancelar'),
+            tono: ColorAzulejo.rojo,
             texto: TD.cancelarSesion,
             icono: Icons.cancel_outlined,
             onPressed: libre ? () => _cancelar(s) : null,
@@ -153,9 +180,10 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
         return [
           BotonAccion(
             key: const Key('accion_finalizar'),
+            tono: ColorAzulejo.rojo,
             texto: TD.finalizar,
-            icono: Icons.stop,
-            primario: true,
+            icono: Icons.stop_rounded,
+            color: Paleta.rojo,
             onPressed: libre
                 ? () => _transicion(
                     s,
@@ -166,17 +194,21 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
                   )
                 : null,
           ),
+          _botonParticipantes(),
         ];
       case EstadoSesionClase.finalizada:
         return [
+          _botonParticipantes(),
           BotonAccion(
             key: const Key('accion_vista_previa'),
+            tono: ColorAzulejo.azul,
             texto: TD.vistaPrevia,
             icono: Icons.preview,
             onPressed: irAsistencia,
           ),
           BotonAccion(
             key: const Key('accion_procesar'),
+            tono: ColorAzulejo.verde,
             texto: TD.procesar,
             icono: Icons.fact_check,
             primario: true,
@@ -187,8 +219,10 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
         ];
       case EstadoSesionClase.procesada:
         return [
+          _botonParticipantes(),
           BotonAccion(
             key: const Key('accion_ver_asistencia'),
+            tono: ColorAzulejo.azul,
             texto: TD.verAsistencia,
             icono: Icons.fact_check,
             primario: true,
@@ -196,6 +230,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
           ),
           BotonAccion(
             key: const Key('accion_recalcular'),
+            tono: ColorAzulejo.ambar,
             texto: TD.recalcular,
             icono: Icons.refresh,
             onPressed: libre
@@ -227,7 +262,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
               ? '$prefijo/asignaturas'
               : '$prefijo/asignaturas/${s0.asignaturaId}',
         ),
-        title: Text(s0?.titulo ?? TD.sesion),
+        title: const Text(TD.sesion),
       ),
       body: ListaAsync<SesionClase>(
         key: const Key('detalle_sesion_lista'),
@@ -242,14 +277,16 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen> {
         mensajeVacio: '',
         construir: (s) => [
           _Datos(s),
-          const TituloSeccion(TD.acciones),
-          ..._acciones(s),
-          SeccionReunion(sesion: s),
-          ExpansionTile(
-            key: const Key('seccion_auditoria'),
-            tilePadding: EdgeInsets.zero,
-            title: const Text(TD.auditoria),
-            children: [_Auditoria(s.id)],
+          FilaAcciones(hijos: _acciones(s)),
+          SeccionReunion(
+            sesion: s,
+            pie: (context, onVincular, puedeVincular) => PestanasSesion(
+              sesion: s,
+              controller: _tabs,
+              onVincular: onVincular,
+              puedeVincular: puedeVincular,
+              auditoria: _Auditoria(s.id),
+            ),
           ),
         ],
       ),
@@ -262,7 +299,7 @@ class _Datos extends StatelessWidget {
   final SesionClase s;
 
   String _rango(DateTime inicio, DateTime? fin) =>
-      '${formatearFechaHora(inicio)}'
+      '${formatearFechaHoraCorta(inicio)}'
       '${fin == null ? '' : ' – ${formatearHora(fin)}'}';
 
   @override
@@ -274,13 +311,37 @@ class _Datos extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${s.asignaturaCodigo} · ${s.asignaturaNombre}',
-              style: Theme.of(context).textTheme.labelLarge,
+            Row(
+              children: [
+                const IconoAzulejo(Icons.videocam_rounded),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${s.asignaturaCodigo} · ${s.asignaturaNombre}',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(
+                        subtituloAsignatura(s),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 12),
             Text(s.titulo, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            ChipEstadoSesion(s.estadoApi, key: const Key('sesion_estado')),
+            FilaEstadoSesion(
+              s,
+              estado: ChipEstadoSesion(
+                s.estadoApi,
+                key: const Key('sesion_estado'),
+              ),
+            ),
             const SizedBox(height: 8),
             DatoEtiquetado(
               TD.programado,
@@ -290,12 +351,14 @@ class _Datos extends StatelessWidget {
               TD.real,
               s.inicioRealUtc == null
                   ? TD.sinIniciar
-                  : _rango(s.inicioRealUtc!, s.finRealUtc),
+                  : (s.finRealUtc == null
+                        ? formatearHora(s.inicioRealUtc!)
+                        : '${formatearHora(s.inicioRealUtc!)} – ${formatearHora(s.finRealUtc!)}'),
             ),
-            DatoEtiquetado(TD.tolerancia, '${s.toleranciaMinutos}'),
-            DatoEtiquetado(
-              TD.porcentajeMinimo,
-              formatearNumero(s.porcentajeMinimo),
+            Text(
+              '${TD.tolerancia.split(' (').first} ${s.toleranciaMinutos} min · '
+              'Mínimo ${formatearNumero(s.porcentajeMinimo)} %',
+              key: const Key('sesion_tolerancia_minimo'),
             ),
             Text(
               s.parametrosPersonalizados

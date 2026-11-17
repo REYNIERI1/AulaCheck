@@ -15,10 +15,13 @@ abstract final class Textos {
 
   // Login
   static const loginTitulo = 'Iniciar sesión';
-  static const loginSubtitulo = 'Sistema Inteligente de Asistencia Académica';
+  static const loginSubtitulo = 'Sistema de asistencia académica';
+  static const olvidoContrasena = '¿Olvidaste tu contraseña?';
+  static const olvidoContrasenaAviso =
+      'Comuníquese con el administrador para restablecer su contraseña.';
   static const loginCorreo = 'Correo electrónico';
   static const loginContrasena = 'Contraseña';
-  static const loginEntrar = 'Entrar';
+  static const loginEntrar = 'Iniciar sesión';
   static const loginMostrarContrasena = 'Mostrar contraseña';
   static const loginOcultarContrasena = 'Ocultar contraseña';
   static const validacionCorreoObligatorio = 'Ingrese su correo.';
@@ -70,6 +73,14 @@ abstract final class Textos {
   static String bienvenida(String nombre) => 'Hola, $nombre';
   static const misAsignaturas = 'Mis asignaturas';
   static const miAsistencia = 'Mi asistencia';
+  static const sesionesHoy = 'Sesiones hoy';
+  static const accesosRapidos = 'Accesos rápidos';
+  static const misClases = 'Mis clases';
+  static const sesionesRecientes = 'Sesiones recientes';
+  static const crearSesion = 'Crear sesión';
+  static const elegirAsignatura = 'Elegir asignatura';
+  static const sinSesionesRecientes = 'No hay sesiones recientes.';
+  static String asistidasDe(int a, int m) => '$a de $m asistidas';
   static const sinAsignaturasDocente =
       'No tiene asignaturas asignadas por ahora.';
   static const sinMatriculas = 'No tiene matrículas registradas.';

@@ -18,8 +18,17 @@ import 'providers_zoom.dart';
 /// Reunión simulada, simulador de Zoom, participaciones, no identificados y
 /// línea de tiempo de una sesión. Siempre con el distintivo "Datos simulados".
 class SeccionReunion extends ConsumerStatefulWidget {
-  const SeccionReunion({super.key, required this.sesion});
+  const SeccionReunion({super.key, required this.sesion, this.pie});
   final SesionClase sesion;
+
+  /// Contenido bajo el simulador (p. ej. pestañas). Recibe la acción de vincular
+  /// y si se puede vincular. Sin él se muestran secciones desplegables.
+  final Widget Function(
+    BuildContext context,
+    void Function(ParticipanteNoIdentificado) onVincular,
+    bool puedeVincular,
+  )?
+  pie;
 
   @override
   ConsumerState<SeccionReunion> createState() => _SeccionReunionState();
@@ -104,6 +113,9 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
       key: const Key('seccion_reunion'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Las pestañas (si se indican) van primero; el simulador queda debajo.
+        if (widget.pie != null)
+          widget.pie!(context, _vincular, activa && !_ocupado),
         const TituloSeccion(TD.reunionSimulador),
         const Align(
           alignment: Alignment.centerLeft,
@@ -182,30 +194,32 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
             );
           },
         ),
-        ExpansionTile(
-          key: const Key('seccion_participaciones'),
-          tilePadding: EdgeInsets.zero,
-          title: const Text(TD.participaciones),
-          children: [_Participaciones(_id)],
-        ),
-        ExpansionTile(
-          key: const Key('seccion_no_identificados'),
-          tilePadding: EdgeInsets.zero,
-          title: const Text(TD.noIdentificados),
-          children: [
-            _NoIdentificados(
-              sesionId: _id,
-              puedeVincular: activa && !_ocupado,
-              onVincular: _vincular,
-            ),
-          ],
-        ),
-        ExpansionTile(
-          key: const Key('seccion_linea_tiempo'),
-          tilePadding: EdgeInsets.zero,
-          title: const Text(TD.lineaTiempo),
-          children: [_LineaTiempo(_id)],
-        ),
+        if (widget.pie == null) ...[
+          ExpansionTile(
+            key: const Key('seccion_participaciones'),
+            tilePadding: EdgeInsets.zero,
+            title: const Text(TD.participaciones),
+            children: [CuerpoParticipaciones(_id)],
+          ),
+          ExpansionTile(
+            key: const Key('seccion_no_identificados'),
+            tilePadding: EdgeInsets.zero,
+            title: const Text(TD.noIdentificados),
+            children: [
+              CuerpoNoIdentificados(
+                sesionId: _id,
+                puedeVincular: activa && !_ocupado,
+                onVincular: _vincular,
+              ),
+            ],
+          ),
+          ExpansionTile(
+            key: const Key('seccion_linea_tiempo'),
+            tilePadding: EdgeInsets.zero,
+            title: const Text(TD.lineaTiempo),
+            children: [CuerpoLineaTiempo(_id)],
+          ),
+        ],
       ],
     );
   }
@@ -215,8 +229,8 @@ String _intervalo(IntervaloConexion i) =>
     '${formatearHora(i.entradaUtc)} – '
     '${i.salidaUtc == null ? TD.conectado : formatearHora(i.salidaUtc!)}';
 
-class _Participaciones extends ConsumerWidget {
-  const _Participaciones(this.sesionId);
+class CuerpoParticipaciones extends ConsumerWidget {
+  const CuerpoParticipaciones(this.sesionId, {super.key});
   final int sesionId;
 
   @override
@@ -263,8 +277,9 @@ class _Participaciones extends ConsumerWidget {
   }
 }
 
-class _NoIdentificados extends ConsumerWidget {
-  const _NoIdentificados({
+class CuerpoNoIdentificados extends ConsumerWidget {
+  const CuerpoNoIdentificados({
+    super.key,
     required this.sesionId,
     required this.puedeVincular,
     required this.onVincular,
@@ -321,8 +336,8 @@ class _NoIdentificados extends ConsumerWidget {
   }
 }
 
-class _LineaTiempo extends ConsumerWidget {
-  const _LineaTiempo(this.sesionId);
+class CuerpoLineaTiempo extends ConsumerWidget {
+  const CuerpoLineaTiempo(this.sesionId, {super.key});
   final int sesionId;
 
   @override

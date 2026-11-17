@@ -18,3 +18,11 @@ Fecha: 2026-11-16 · `flutter test` sin dispositivo (no se usó el emulador).
   - tabla en pantalla ancha.
 
 Registro de la ejecución: `.tools/qa-f12-final.txt`.
+
+## Rediseño visual
+- `flutter test`: **321 / 321 aprobadas**; `flutter analyze`: 0 avisos. Sin defectos de la app; la lógica, las rutas, los providers y las `Key`s no cambiaron.
+- Ajustes en `test/inicios_test.dart`, sin quitar verificaciones:
+  - Docente: `tarjeta_mis_asignaturas` es ahora un `Text` ("2 asignaturas · 42 estudiantes"). La prueba comprueba ese texto, que tocarlo no navega y que `nav_seccion` abre Asignaturas.
+  - Estudiante: el porcentaje se muestra como "72,5 %" / "100 %" y la línea "Sesiones: N · A de N asistidas" (con 6 presentes + 1 tarde = 7 de 10). Se verifican el porcentaje y esa línea, además de los conteos y "En riesgo".
+  - Estudiante con 0 sesiones: sigue sin porcentaje ni conteos y con `sin_sesiones_<id>`; la tarjeta con sesiones usa los textos nuevos.
+- Sin cambios necesarios en las demás pruebas (el botón del login usa la constante de texto).

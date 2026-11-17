@@ -5,11 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
-import '../../../shared/widgets/tarjeta_info.dart';
 import '../domain/modelos_inicio.dart';
-import 'comunes_inicio.dart';
 import 'providers_inicio.dart';
 
 /// Texto de una ejecución de sincronización (para tarjetas y detalle).
@@ -27,6 +26,8 @@ class InicioAdministrador extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final conteos = ref.watch(conteosAdminProvider);
     final sync = ref.watch(ultimaSincronizacionProvider);
+    // "Sesiones hoy" es independiente: si falla, la tarjeta muestra "—".
+    final hoy = ref.watch(sesionesHoyProvider);
 
     final subtituloSync = sync.isLoading
         ? Textos.cargando
@@ -36,52 +37,84 @@ class InicioAdministrador extends ConsumerWidget {
               ? Textos.sinSincronizaciones
               : '${Textos.ultimaEjecucion}: ${describirSincronizacion(sync.value!)}');
 
-    return Scaffold(
-      appBar: AppBar(title: const Text(Textos.navInicio)),
-      body: ListaAsync<ConteosAdmin>(
+    return PaginaConCabecera(
+      cuerpo: ListaAsync<ConteosAdmin>(
         key: const Key('inicio_administrador'),
         valor: conteos,
         onRefrescar: () {
           ref.invalidate(ultimaSincronizacionProvider);
+          ref.invalidate(sesionesHoyProvider);
           return ref.refresh(conteosAdminProvider.future);
         },
         onReintentar: () {
           ref.invalidate(conteosAdminProvider);
           ref.invalidate(ultimaSincronizacionProvider);
+          ref.invalidate(sesionesHoyProvider);
         },
         esVacio: (_) => false,
         mensajeVacio: '',
         encabezado: const [
-          Bienvenida(),
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
         ],
         construir: (c) => [
-          TarjetaInfo(
-            key: const Key('tarjeta_asignaturas'),
-            titulo: Textos.asignaturas,
-            valor: '${c.asignaturas}',
-            icono: Icons.class_outlined,
-            // Fase 11: el Administrador reutiliza las pantallas del Docente.
-            onTap: () => context.push(Rutas.adminAsignaturas),
+          RejillaDos(
+            hijos: [
+              TarjetaIndicador(
+                key: const Key('tarjeta_asignaturas'),
+                etiqueta: Textos.asignaturas,
+                valor: '${c.asignaturas}',
+                icono: Icons.class_rounded,
+                // Fase 11: el Administrador reutiliza las pantallas del Docente.
+                onTap: () => context.push(Rutas.adminAsignaturas),
+              ),
+              TarjetaIndicador(
+                key: const Key('tarjeta_estudiantes'),
+                etiqueta: Textos.estudiantes,
+                valor: '${c.estudiantes}',
+                icono: Icons.school_rounded,
+                color: ColorAzulejo.verde,
+              ),
+              TarjetaIndicador(
+                key: const Key('tarjeta_usuarios'),
+                etiqueta: Textos.usuarios,
+                valor: '${c.usuarios}',
+                icono: Icons.group_rounded,
+                color: ColorAzulejo.violeta,
+              ),
+              TarjetaIndicador(
+                key: const Key('tarjeta_sesiones_hoy'),
+                etiqueta: Textos.sesionesHoy,
+                valor: hoy.hasValue ? '${hoy.value}' : '—',
+                icono: Icons.event_available_rounded,
+                color: ColorAzulejo.ambar,
+              ),
+            ],
           ),
-          TarjetaInfo(
-            key: const Key('tarjeta_estudiantes'),
-            titulo: Textos.estudiantes,
-            valor: '${c.estudiantes}',
-            icono: Icons.school_outlined,
-          ),
-          TarjetaInfo(
-            key: const Key('tarjeta_usuarios'),
-            titulo: Textos.usuarios,
-            valor: '${c.usuarios}',
-            icono: Icons.group_outlined,
-          ),
-          TarjetaInfo(
+          FilaLista(
             key: const Key('tarjeta_canvas'),
             titulo: Textos.sincronizacionCanvas,
             subtitulo: subtituloSync,
-            icono: Icons.sync,
+            icono: Icons.sync_alt_rounded,
+            color: ColorAzulejo.cian,
             onTap: () => context.go(Rutas.adminCanvas),
+          ),
+          const TituloBloque(Textos.accesosRapidos),
+          RejillaDos(
+            hijos: [
+              TarjetaAcceso(
+                key: const Key('acceso_asignaturas'),
+                etiqueta: Textos.asignaturas,
+                icono: Icons.class_rounded,
+                onTap: () => context.push(Rutas.adminAsignaturas),
+              ),
+              TarjetaAcceso(
+                key: const Key('acceso_canvas'),
+                etiqueta: Textos.navCanvas,
+                icono: Icons.sync_alt_rounded,
+                color: ColorAzulejo.cian,
+                onTap: () => context.go(Rutas.adminCanvas),
+              ),
+            ],
           ),
           const Padding(
             padding: EdgeInsets.only(top: 8),

@@ -46,7 +46,7 @@ class _DetalleSincronizacion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final (icono, color) = switch (s.resultado) {
-      'Exitosa' => (Icons.check_circle, tema.colorScheme.primary),
+      'Exitosa' => (Icons.check_circle, const Color(0xFF1F9D55)),
       'Fallida' => (Icons.error, tema.colorScheme.error),
       _ => (Icons.hourglass_top, tema.colorScheme.tertiary),
     };

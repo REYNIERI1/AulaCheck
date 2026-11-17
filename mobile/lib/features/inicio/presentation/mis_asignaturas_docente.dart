@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../domain/modelos_inicio.dart';
@@ -51,8 +52,8 @@ class TarjetaAsignaturaDocente extends StatelessWidget {
         child: InkWell(
           // Fase 11: abre el detalle (Sesiones · Dashboard · Parámetros).
           onTap: () => context.push('${Rutas.docenteAsignaturas}/${a.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          child: ConAzulejo(
+            icono: Icons.class_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/icono_texto.dart';
 import '../domain/modelos_sesiones.dart';
 import 'providers_sesiones.dart';
@@ -54,8 +55,9 @@ class TarjetaSesion extends ConsumerWidget {
         child: InkWell(
           onTap: () =>
               context.push('${ref.read(prefijoRolProvider)}/sesiones/${s.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          child: ConAzulejo(
+            icono: Icons.videocam_rounded,
+            color: ColorAzulejo.violeta,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

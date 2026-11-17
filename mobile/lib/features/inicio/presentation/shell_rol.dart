@@ -16,8 +16,8 @@ class SeccionNav {
 const _asignaturasDocente = SeccionNav(
   'nav_seccion',
   Textos.navAsignaturas,
-  Icons.class_outlined,
-  Icons.class_,
+  Icons.class_rounded,
+  Icons.class_rounded,
 );
 
 /// Barra inferior por rol: Inicio · (secciones del rol) · Perfil.
@@ -27,8 +27,8 @@ enum SeccionesRol {
     SeccionNav(
       'nav_seccion',
       Textos.navCanvas,
-      Icons.sync_outlined,
-      Icons.sync,
+      Icons.sync_alt_rounded,
+      Icons.sync_alt_rounded,
     ),
   ]),
   docente([_asignaturasDocente]),
@@ -37,13 +37,13 @@ enum SeccionesRol {
       'nav_asistencia',
       TR.navAsistencia,
       Icons.fact_check_outlined,
-      Icons.fact_check,
+      Icons.fact_check_rounded,
     ),
     SeccionNav(
       'nav_seccion',
       Textos.navAsignaturas,
-      Icons.menu_book_outlined,
-      Icons.menu_book,
+      Icons.menu_book_rounded,
+      Icons.menu_book_rounded,
     ),
   ]);
 
@@ -75,8 +75,8 @@ class ShellRol extends StatelessWidget {
         destinations: [
           const NavigationDestination(
             key: Key('nav_inicio'),
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(Icons.home_rounded),
+            selectedIcon: Icon(Icons.home_rounded),
             label: Textos.navInicio,
           ),
           for (final s in secciones.secciones)
@@ -88,8 +88,8 @@ class ShellRol extends StatelessWidget {
             ),
           const NavigationDestination(
             key: Key('nav_perfil'),
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: Icon(Icons.person_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
             label: Textos.navPerfil,
           ),
         ],

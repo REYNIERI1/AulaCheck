@@ -90,6 +90,8 @@ class SesionClase {
     required this.asignaturaId,
     required this.asignaturaCodigo,
     required this.asignaturaNombre,
+    this.asignaturaSeccion = '',
+    this.asignaturaPeriodo = '',
     required this.titulo,
     required this.inicioProgramadoUtc,
     required this.finProgramadoUtc,
@@ -106,6 +108,8 @@ class SesionClase {
   final int asignaturaId;
   final String asignaturaCodigo;
   final String asignaturaNombre;
+  final String asignaturaSeccion;
+  final String asignaturaPeriodo;
   final String titulo;
   final DateTime inicioProgramadoUtc;
   final DateTime finProgramadoUtc;
@@ -128,6 +132,8 @@ class SesionClase {
       asignaturaId: entero(a['id']),
       asignaturaCodigo: texto(a['codigo']),
       asignaturaNombre: texto(a['nombre']),
+      asignaturaSeccion: texto(a['seccion']),
+      asignaturaPeriodo: texto(a['periodo']),
       titulo: texto(j['titulo']),
       inicioProgramadoUtc: utc(j['inicioProgramadoUtc']),
       finProgramadoUtc: utc(j['finProgramadoUtc']),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/textos.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/estados.dart';
 import 'sesion_controller.dart';
@@ -25,13 +26,7 @@ class SplashScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      Icons.fact_check_outlined,
-                      size: 72,
-                      color: tema.colorScheme.primary,
-                    ),
-                  ),
+                  const IconoAzulejo(Icons.school_rounded, tamano: 72),
                   const SizedBox(height: 16),
                   Text(
                     Textos.appNombre,

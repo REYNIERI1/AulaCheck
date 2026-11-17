@@ -18,10 +18,11 @@ void main() {
     testWidgets('resumen y lista de asignaturas', (t) async {
       await montar(t, apiFeliz('Docente'), almacen: almacenConSesion('Docente'));
       expect(find.text(Textos.bienvenida('Ana Demo')), findsOneWidget);
-      final txt = textoTarjeta(t, 'tarjeta_mis_asignaturas');
-      expect(txt, contains('2'));
-      expect(txt, contains('${Textos.totalMatriculados}: 42'));
+      // Rediseno: linea de resumen (conserva la Key) que ya no navega.
+      expect(t.widget<Text>(k('tarjeta_mis_asignaturas')).data, '2 asignaturas · 42 estudiantes');
       await tocar(t, 'tarjeta_mis_asignaturas');
+      expect(k('mis_asignaturas_docente'), findsNothing, reason: 'la linea no navega');
+      await tocar(t, 'nav_seccion');
       expect(k('mis_asignaturas_docente'), findsOneWidget);
       expect(k('asignatura_11'), findsOneWidget);
       expect(k('asignatura_12'), findsOneWidget);
@@ -47,14 +48,15 @@ void main() {
       expect(k('resumen_21'), findsOneWidget);
       expect(k('resumen_22'), findsOneWidget);
       final a = textoTarjeta(t, 'resumen_21');
-      expect(a, contains('${Textos.asistencia}: 72,5 %'));
-      expect(a, contains('${Textos.sesiones}: 10'));
+      expect(a, contains('72,5 %'));
+      expect(a, contains('${Textos.sesiones}: 10 · ${Textos.asistidasDe(7, 10)}'));
       for (final c in ['Presente: 6', 'Tarde: 1', 'Ausente: 2', 'Justificado: 1']) {
         expect(a, contains(c));
       }
       expect(k('en_riesgo_21'), findsOneWidget);
       expect(k('en_riesgo_22'), findsNothing);
-      expect(textoTarjeta(t, 'resumen_22'), contains('${Textos.asistencia}: 100 %'));
+      expect(textoTarjeta(t, 'resumen_22'), contains('100 %'));
+      expect(textoTarjeta(t, 'resumen_22'), contains('${Textos.sesiones}: 4 · ${Textos.asistidasDe(4, 4)}'));
     });
 
     testWidgets('sin asistencia: estado vacio', (t) async {
@@ -180,7 +182,7 @@ void main() {
     expect(cero, isNot(contains('Presente')));
     expect(cero, isNot(contains(Textos.sesiones)));
     expect(k('sin_sesiones_21'), findsNothing);
-    expect(textoTarjeta(t, 'resumen_21'), contains('${Textos.asistencia}: 72,5 %'));
+    expect(textoTarjeta(t, 'resumen_21'), contains('72,5 %'));
     expect(textoTarjeta(t, 'resumen_21'), contains('Presente: 6'));
   });
 }

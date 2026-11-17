@@ -63,3 +63,13 @@ String aIsoUtc(DateTime instante) => instante.toUtc().toIso8601String();
 
 /// Fecha `yyyy-MM-dd` (recurrencia).
 String aFechaIso(DateTime fecha) => DateFormat('yyyy-MM-dd').format(fecha);
+
+/// Fecha y hora locales cortas, sin año (`16 nov, 19:12`).
+String formatearFechaHoraCorta(DateTime utc) {
+  final local = utc.toLocal();
+  try {
+    return DateFormat('d MMM, HH:mm', 'es').format(local);
+  } catch (_) {
+    return DateFormat('MM-dd HH:mm').format(local);
+  }
+}

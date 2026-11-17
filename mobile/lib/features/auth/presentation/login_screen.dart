@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/network/error_app.dart';
 import '../../../core/network/mapeo_errores.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
+import 'ilustracion_campus.dart';
 import 'sesion_controller.dart';
 
 final _formatoCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -136,14 +138,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ExcludeSemantics(
-                        child: Icon(
-                          Icons.fact_check_outlined,
-                          size: 64,
-                          color: tema.colorScheme.primary,
+                      const Center(
+                        child: IconoAzulejo(
+                          Icons.school_rounded,
+                          tamano: 72,
+                          key: Key('login_logo'),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Text(
                         Textos.appNombre,
                         textAlign: TextAlign.center,
@@ -165,11 +167,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      Text(
-                        Textos.loginTitulo,
-                        style: tema.textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 16),
                       TextFormField(
                         key: const Key('login_email'),
                         controller: _correo,
@@ -246,6 +243,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               )
                             : const Text(Textos.loginEntrar),
                       ),
+                      TextButton(
+                        key: const Key('login_olvido'),
+                        onPressed: () => ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text(Textos.olvidoContrasenaAviso),
+                            ),
+                          ),
+                        child: const Text(Textos.olvidoContrasena),
+                      ),
+                      const SizedBox(height: 16),
+                      const IlustracionCampus(),
                     ],
                   ),
                 ),

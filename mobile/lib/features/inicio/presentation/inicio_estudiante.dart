@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/textos.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../../core/time/reloj.dart';
+import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
 import '../../../shared/widgets/icono_texto.dart';
@@ -14,26 +14,28 @@ import '../domain/modelos_inicio.dart';
 import 'comunes_inicio.dart';
 import 'providers_inicio.dart';
 
-/// "Mi asistencia" del Estudiante: una tarjeta por asignatura.
+/// Inicio del Estudiante: "Mis clases" y "Mi asistencia" por asignatura.
 class InicioEstudiante extends ConsumerWidget {
   const InicioEstudiante({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final resumen = ref.watch(resumenAsistenciaProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text(Textos.navInicio)),
-      body: ListaAsync<List<ResumenAsistenciaAsignatura>>(
+    return PaginaConCabecera(
+      cuerpo: ListaAsync<List<ResumenAsistenciaAsignatura>>(
         key: const Key('inicio_estudiante'),
         valor: resumen,
-        onRefrescar: () => ref.refresh(resumenAsistenciaProvider.future),
+        onRefrescar: () {
+          ref.invalidate(matriculasEstudianteProvider);
+          return ref.refresh(resumenAsistenciaProvider.future);
+        },
         onReintentar: () => ref.invalidate(resumenAsistenciaProvider),
         esVacio: (l) => l.isEmpty,
         mensajeVacio: Textos.sinAsistencia,
         encabezado: const [
-          Bienvenida(),
           Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
-          TituloSeccion(Textos.miAsistencia),
+          _MisClases(),
+          TituloBloque(Textos.miAsistencia),
         ],
         construir: (l) => [
           for (final r in l)
@@ -48,6 +50,36 @@ class InicioEstudiante extends ConsumerWidget {
   }
 }
 
+/// "Mis clases" (matrículas). Sin el nombre del profesor: la API no lo devuelve.
+/// Si no hay datos (cargando, error o vacío) la sección no se muestra.
+class _MisClases extends ConsumerWidget {
+  const _MisClases();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(matriculasEstudianteProvider).value;
+    if (l == null || l.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('mis_clases'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const TituloBloque(Textos.misClases),
+        for (final m in l)
+          FilaLista(
+            key: Key('clase_${m.asignaturaId}'),
+            titulo: m.nombre,
+            subtitulo: '${m.codigo} · Sección ${m.seccion}',
+            icono: Icons.menu_book_rounded,
+            onTap: () =>
+                context.push(Rutas.estudianteAsignatura(m.asignaturaId)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Tarjeta de asistencia de una asignatura: % grande, barra de progreso,
+/// "N de M" (presentes + tardes sobre sesiones) y conteos por estado.
 class TarjetaResumenAsistencia extends StatelessWidget {
   const TarjetaResumenAsistencia(
     this.r, {
@@ -67,6 +99,7 @@ class TarjetaResumenAsistencia extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final pct = formatearPorcentaje(r.porcentajeAsistencia);
+    final asistidas = r.presentes + r.tardes;
     return Card(
       key: conClave ? Key('resumen_${r.asignaturaId}') : null,
       child: InkWell(
@@ -76,46 +109,58 @@ class TarjetaResumenAsistencia extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
                 children: [
-                  Text(
-                    r.codigo,
-                    style: tema.textTheme.labelLarge?.copyWith(
-                      color: tema.colorScheme.primary,
+                  if (MediaQuery.textScalerOf(context).scale(1) <= 1.5) ...[
+                    const IconoAzulejo(Icons.menu_book_rounded, tamano: 40),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.codigo,
+                          style: tema.textTheme.labelLarge?.copyWith(
+                            color: tema.colorScheme.primary,
+                          ),
+                        ),
+                        Text(r.nombre, style: tema.textTheme.titleSmall),
+                        if (r.enRiesgo)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Semantics(
+                              label: Textos.enRiesgo,
+                              excludeSemantics: true,
+                              child: Chip(
+                                key: Key('en_riesgo_${r.asignaturaId}'),
+                                avatar: Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 18,
+                                  color: tema.colorScheme.onErrorContainer,
+                                ),
+                                label: const Text(Textos.enRiesgo),
+                                labelStyle: TextStyle(
+                                  color: tema.colorScheme.onErrorContainer,
+                                ),
+                                backgroundColor:
+                                    tema.colorScheme.errorContainer,
+                                side: BorderSide.none,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (r.enRiesgo)
-                    Semantics(
-                      label: Textos.enRiesgo,
-                      excludeSemantics: true,
-                      child: Chip(
-                        key: Key('en_riesgo_${r.asignaturaId}'),
-                        avatar: Icon(
-                          Icons.warning_amber,
-                          size: 18,
-                          color: tema.colorScheme.onErrorContainer,
-                        ),
-                        label: const Text(Textos.enRiesgo),
-                        labelStyle: TextStyle(
-                          color: tema.colorScheme.onErrorContainer,
-                        ),
-                        backgroundColor: tema.colorScheme.errorContainer,
-                        side: BorderSide.none,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
                 ],
               ),
-              Text(r.nombre, style: tema.textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               if (r.sesiones == 0)
                 // Sin sesiones procesadas: no se muestra un "0 %" engañoso ni conteos en 0.
                 IconoTexto(
                   key: Key('sin_sesiones_${r.asignaturaId}'),
-                  icono: Icons.hourglass_empty,
+                  icono: Icons.hourglass_empty_rounded,
                   texto: Textos.sinSesionesProcesadas,
                   color: tema.colorScheme.onSurfaceVariant,
                   estilo: tema.textTheme.bodyLarge?.copyWith(
@@ -124,15 +169,28 @@ class TarjetaResumenAsistencia extends StatelessWidget {
                 )
               else ...[
                 Semantics(
-                  label: '${Textos.asistencia}: $pct',
+                  label:
+                      '${Textos.asistencia}: $pct. '
+                      '${Textos.asistidasDe(asistidas, r.sesiones)}',
                   excludeSemantics: true,
-                  child: Text(
-                    '${Textos.asistencia}: $pct',
-                    style: tema.textTheme.headlineSmall,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      pct,
+                      style: tema.textTheme.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: ChipPorcentaje.colorDe(r.porcentajeAsistencia),
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(height: 8),
+                BarraProgreso(porcentaje: r.porcentajeAsistencia),
+                const SizedBox(height: 8),
                 Text(
-                  '${Textos.sesiones}: ${r.sesiones}',
+                  '${Textos.sesiones}: ${r.sesiones} · '
+                  '${Textos.asistidasDe(asistidas, r.sesiones)}',
                   style: tema.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 8),
