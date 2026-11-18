@@ -43,3 +43,10 @@ void invalidarZoom(WidgetRef ref, int sesionId) {
   ref.invalidate(noIdentificadosProvider(sesionId));
   ref.invalidate(lineaTiempoProvider(sesionId));
 }
+
+/// Sesiones En curso con reunión real (Jitsi) del estudiante: botón "Unirme".
+final sesionesEnCursoProvider =
+    FutureProvider.autoDispose<List<SesionEnCursoEstudiante>>((ref) {
+      requiereSesion(ref);
+      return ref.watch(zoomRepositoryProvider).sesionesEnCurso();
+    }, retry: sinReintento);

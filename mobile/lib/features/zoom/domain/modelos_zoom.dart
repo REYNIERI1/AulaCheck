@@ -1,24 +1,28 @@
 import '../../sesiones/domain/modelos_sesiones.dart';
 
-/// `ReunionDto`. Siempre es una reunión SIMULADA (ZoomSimulator).
+/// `ReunionDto`. Por omisión es una reunión SIMULADA (ZoomSimulator); `simulada` es
+/// `false` en las reuniones reales de Jitsi (JitsiJaaS).
 class ReunionSimulada {
   const ReunionSimulada({
     required this.id,
     required this.proveedor,
     required this.idReunionExterna,
     required this.eventos,
+    this.simulada = true,
   });
 
   final int id;
   final String proveedor;
   final String idReunionExterna;
   final int eventos;
+  final bool simulada;
 
   factory ReunionSimulada.fromJson(Map<String, dynamic> j) => ReunionSimulada(
     id: entero(j['id']),
     proveedor: texto(j['proveedor']),
     idReunionExterna: texto(j['idReunionExterna']),
     eventos: entero(j['eventos']),
+    simulada: j['simulada'] != false,
   );
 }
 
@@ -233,5 +237,48 @@ class EventoLineaTiempo {
         identificado: j['estudianteId'] != null,
         resultado: texto(j['resultado']),
         anomalia: j['anomalia'] as String?,
+      );
+}
+
+/// Enlace de ingreso a la reunión real (Jitsi). `url` lleva un JWT de vigencia
+/// corta: no se muestra ni se guarda.
+class EnlaceReunion {
+  const EnlaceReunion({
+    required this.url,
+    required this.sala,
+    required this.moderador,
+  });
+
+  final String url;
+  final String sala;
+  final bool moderador;
+
+  factory EnlaceReunion.fromJson(Map<String, dynamic> j) => EnlaceReunion(
+    url: texto(j['url']),
+    sala: texto(j['sala']),
+    moderador: j['moderador'] == true,
+  );
+}
+
+/// Sesión En curso del estudiante con reunión real (botón "Unirme").
+class SesionEnCursoEstudiante {
+  const SesionEnCursoEstudiante({
+    required this.sesionId,
+    required this.codigoAsignatura,
+    required this.nombreAsignatura,
+    required this.titulo,
+  });
+
+  final int sesionId;
+  final String codigoAsignatura;
+  final String nombreAsignatura;
+  final String titulo;
+
+  factory SesionEnCursoEstudiante.fromJson(Map<String, dynamic> j) =>
+      SesionEnCursoEstudiante(
+        sesionId: entero(j['sesionId']),
+        codigoAsignatura: texto(j['codigoAsignatura']),
+        nombreAsignatura: texto(j['nombreAsignatura']),
+        titulo: texto(j['titulo']),
       );
 }

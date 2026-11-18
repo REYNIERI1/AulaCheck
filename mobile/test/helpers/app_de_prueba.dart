@@ -12,6 +12,7 @@ import 'package:aulacheck/core/time/reloj.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Instante fijo de las pruebas.
@@ -194,6 +195,7 @@ Future<Montaje> montar(
   double escala = 1,
   DateTime? ahora,
   bool asentar = true,
+  List<Override> overrides = const [],
 }) async {
   usarTelefono(t, escala: escala);
   final api = ApiFalsa(manejador);
@@ -204,6 +206,7 @@ Future<Montaje> montar(
       almacenSeguroProvider.overrideWithValue(mem),
       httpClientAdapterProvider.overrideWithValue(api),
       relojProvider.overrideWithValue(reloj),
+      ...overrides,
     ],
     child: AulaCheckApp(themeMode: tema),
   ));

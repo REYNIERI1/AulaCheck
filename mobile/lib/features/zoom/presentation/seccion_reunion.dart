@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +16,7 @@ import '../data/zoom_repository.dart';
 import '../domain/modelos_zoom.dart';
 import 'dialogos_zoom.dart';
 import 'providers_zoom.dart';
+import 'unirse_reunion.dart';
 
 /// Reunión simulada, simulador de Zoom, participaciones, no identificados y
 /// línea de tiempo de una sesión. Siempre con el distintivo "Datos simulados".
@@ -36,8 +39,39 @@ class SeccionReunion extends ConsumerStatefulWidget {
 
 class _SeccionReunionState extends ConsumerState<SeccionReunion> {
   bool _ocupado = false;
+  Timer? _timer;
 
   int get _id => widget.sesion.id;
+
+  @override
+  void initState() {
+    super.initState();
+    // Reunión real en curso: las entradas y salidas llegan solas desde Jitsi
+    // (webhooks); se refresca la lista cada pocos segundos.
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final r = ref.read(reunionProvider(_id)).value;
+      if (!mounted ||
+          r == null ||
+          r.simulada ||
+          widget.sesion.estado != EstadoSesionClase.enCurso) {
+        return;
+      }
+      invalidarZoom(ref, _id);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _crearJitsi() async {
+    final r = await _ejecutar(
+      () => ref.read(zoomRepositoryProvider).crearReunionJitsi(_id),
+    );
+    if (r != null && mounted) avisar(context, TD.reunionCreada);
+  }
 
   /// Ejecuta una acción sin doble envío; avisa del error y refresca.
   Future<T?> _ejecutar<T>(Future<T> Function() accion) async {
@@ -108,6 +142,7 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
     final puedeCrear =
         estado == EstadoSesionClase.programada ||
         estado == EstadoSesionClase.enCurso;
+    final real = ref.watch(reunionProvider(_id)).value?.simulada == false;
 
     return Column(
       key: const Key('seccion_reunion'),
@@ -116,10 +151,10 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
         // Las pestañas (si se indican) van primero; el simulador queda debajo.
         if (widget.pie != null)
           widget.pie!(context, _vincular, activa && !_ocupado),
-        const TituloSeccion(TD.reunionSimulador),
-        const Align(
+        TituloSeccion(real ? TD.reunionJitsi : TD.reunionSimulador),
+        Align(
           alignment: Alignment.centerLeft,
-          child: DistintivoSimulado(),
+          child: real ? const _DistintivoReal() : const DistintivoSimulado(),
         ),
         SeccionAsync<ReunionSimulada?>(
           nombre: 'reunion',
@@ -134,15 +169,21 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(TD.sinReunion, key: Key('reunion_sin')),
                   ),
-                  if (puedeCrear)
+                  if (puedeCrear) ...[
+                    BotonAccion(
+                      key: const Key('reunion_crear_jitsi'),
+                      texto: TD.crearReunionJitsi,
+                      icono: Icons.videocam_rounded,
+                      primario: true,
+                      onPressed: _ocupado ? null : _crearJitsi,
+                    ),
                     BotonAccion(
                       key: const Key('reunion_crear'),
                       texto: TD.crearReunion,
                       icono: Icons.video_call_outlined,
-                      primario: true,
                       onPressed: _ocupado ? null : _crearReunion,
-                    )
-                  else
+                    ),
+                  ] else
                     const Text(TD.reunionNoDisponible),
                 ],
               );
@@ -167,7 +208,22 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
                     ),
                   ),
                 ),
-                if (activa) ...[
+                if (!reunion.simulada) ...[
+                  if (puedeCrear)
+                    BotonAccion(
+                      key: const Key('jitsi_unirme'),
+                      texto: TD.unirmeModerador,
+                      icono: Icons.videocam_rounded,
+                      primario: true,
+                      onPressed: _ocupado
+                          ? null
+                          : () => abrirReunionJitsi(context, ref, _id),
+                    ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(TD.jitsiAyudaDocente, key: Key('jitsi_ayuda')),
+                  ),
+                ] else if (activa) ...[
                   BotonAccion(
                     key: const Key('simulador_escenario'),
                     texto: TD.ejecutarEscenario,
@@ -371,6 +427,20 @@ class CuerpoLineaTiempo extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Distintivo de datos REALES (reunión de Jitsi); el de datos simulados no se muestra aquí.
+class _DistintivoReal extends StatelessWidget {
+  const _DistintivoReal();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Chip(
+      key: Key('distintivo_real'),
+      avatar: Icon(Icons.verified_outlined, size: 18),
+      label: Text(TD.datosRealesJitsi),
     );
   }
 }

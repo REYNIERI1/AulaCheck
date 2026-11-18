@@ -14,6 +14,8 @@ import '../../../shared/widgets/estados.dart';
 import '../domain/modelos_inicio.dart';
 import 'comunes_inicio.dart';
 import 'perfil_estudiante.dart';
+import '../../zoom/presentation/providers_zoom.dart';
+import '../../zoom/presentation/unirse_reunion.dart';
 import 'providers_inicio.dart';
 
 /// Inicio del Estudiante: "Mis clases" y "Mi asistencia" por asignatura.
@@ -29,17 +31,22 @@ class InicioEstudiante extends ConsumerWidget {
         valor: resumen,
         onRefrescar: () {
           ref.invalidate(matriculasEstudianteProvider);
+          ref.invalidate(sesionesEnCursoProvider);
           return ref.refresh(resumenAsistenciaProvider.future);
         },
         onReintentar: () => ref.invalidate(resumenAsistenciaProvider),
         esVacio: (l) => l.isEmpty,
         mensajeVacio: Textos.sinAsistencia,
-        encabezado: const [
-          Align(alignment: Alignment.centerLeft, child: DistintivoSimulado()),
-          SizedBox(height: 8),
-          _HeroEstudiante(),
-          _MisClases(),
-          TituloBloque(Textos.miAsistencia),
+        encabezado: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: DistintivoSimulado(),
+          ),
+          const SizedBox(height: 8),
+          const _HeroEstudiante(),
+          const ClaseEnCursoEstudiante(),
+          const _MisClases(),
+          const TituloBloque(Textos.miAsistencia),
         ],
         construir: (l) => [
           for (final r in l)

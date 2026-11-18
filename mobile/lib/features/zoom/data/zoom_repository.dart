@@ -78,6 +78,27 @@ class ZoomRepository extends ApiBase {
     '/api/sesiones/$sesionId/linea-tiempo',
     (d) => ApiBase.lista(d).map(EventoLineaTiempo.fromJson).toList(),
   );
+
+  /// Crea la reunión REAL (Jitsi) de la sesión; solo el docente de la asignatura.
+  Future<ReunionSimulada> crearReunionJitsi(int sesionId) => post(
+    '/api/sesiones/$sesionId/reunion/jitsi',
+    (d) => ReunionSimulada.fromJson(ApiBase.mapa(d)),
+    data: const <String, dynamic>{},
+  );
+
+  /// Enlace de ingreso a la reunión real (docente: moderador; estudiante: si la
+  /// sesión está En curso). El token viaja solo hacia el navegador/app de Jitsi.
+  Future<EnlaceReunion> enlaceJitsi(int sesionId) => post(
+    '/api/sesiones/$sesionId/reunion/jitsi/unirse',
+    (d) => EnlaceReunion.fromJson(ApiBase.mapa(d)),
+    data: const <String, dynamic>{},
+  );
+
+  /// Sesiones En curso con reunión real de las asignaturas del estudiante.
+  Future<List<SesionEnCursoEstudiante>> sesionesEnCurso() => get(
+    '/api/estudiantes/me/sesiones-en-curso',
+    (d) => ApiBase.lista(d).map(SesionEnCursoEstudiante.fromJson).toList(),
+  );
 }
 
 final zoomRepositoryProvider = Provider<ZoomRepository>(

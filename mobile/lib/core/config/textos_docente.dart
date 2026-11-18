@@ -90,6 +90,19 @@ abstract final class TD {
 
   // Reunión y simulador
   static const reunionSimulador = 'Reunión y simulador de Zoom';
+  static const reunionJitsi = 'Reunión real (Jitsi)';
+  static const datosRealesJitsi = 'Datos reales (Jitsi)';
+  static const crearReunionJitsi = 'Crear reunión real (Jitsi)';
+  static const unirmeModerador = 'Unirme como moderador';
+  static const unirmeReunion = 'Unirme a la reunión';
+  static const claseEnCurso = 'Clase en curso';
+  static const jitsiAyudaDocente =
+      'Los estudiantes entran desde su cuenta de AulaCheck. Las entradas y '
+      'salidas llegan solas desde Jitsi; al finalizar la clase, procese la '
+      'asistencia.';
+  static const jitsiNoSeAbrio =
+      'No se pudo abrir la reunión. Instale la app Jitsi Meet o use un '
+      'navegador.';
   static const sinReunion = 'La sesión aún no tiene una reunión simulada.';
   static const crearReunion = 'Crear reunión simulada';
   static const reunionCreada = 'Reunión simulada creada.';
