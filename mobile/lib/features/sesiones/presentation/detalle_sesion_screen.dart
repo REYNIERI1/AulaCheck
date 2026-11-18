@@ -131,13 +131,13 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
   /// Lleva a la pestaña "Participantes".
   Widget _botonParticipantes() => BotonAccion(
     key: const Key('accion_participantes'),
-    tono: ColorAzulejo.azul,
+    tono: ColorAzulejo.marca,
     texto: TD.participaciones,
     icono: Icons.groups_rounded,
     onPressed: () => _tabs.animateTo(1),
   );
 
-  /// Acción principal (botón ancho: azul, o rojo para Finalizar) y acciones
+  /// Acción principal (botón ancho: verde, o rojo para Finalizar) y acciones
   /// secundarias (fila de azulejos de igual ancho).
   Widget _acciones(SesionClase s) {
     final prefijo = ref.read(prefijoRolProvider);
@@ -165,7 +165,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
         secundarias = [
           BotonAccion(
             key: const Key('accion_editar'),
-            tono: ColorAzulejo.azul,
+            tono: ColorAzulejo.marca,
             texto: TD.editar,
             icono: Icons.edit_rounded,
             onPressed: libre ? () => _editar(s) : null,
@@ -208,7 +208,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
         secundarias = [
           BotonAccion(
             key: const Key('accion_vista_previa'),
-            tono: ColorAzulejo.azul,
+            tono: ColorAzulejo.marca,
             texto: TD.vistaPrevia,
             icono: Icons.preview_rounded,
             onPressed: irAsistencia,
@@ -226,7 +226,7 @@ class _DetalleSesionScreenState extends ConsumerState<DetalleSesionScreen>
         secundarias = [
           BotonAccion(
             key: const Key('accion_recalcular'),
-            tono: ColorAzulejo.azul,
+            tono: ColorAzulejo.marca,
             texto: TD.recalcular,
             icono: Icons.refresh_rounded,
             onPressed: libre

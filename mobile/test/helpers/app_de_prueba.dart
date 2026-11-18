@@ -229,6 +229,7 @@ Future<void> enviarLogin(WidgetTester t,
     String clave = contrasenaSecreta,
     bool asentar = true}) async {
   await escribirLogin(t, correo: correo, clave: clave);
+  await t.ensureVisible(k('login_submit'));
   await t.tap(k('login_submit'));
   if (asentar) {
     await t.pumpAndSettle();

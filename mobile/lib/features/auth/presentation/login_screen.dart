@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/network/error_app.dart';
 import '../../../core/network/mapeo_errores.dart';
-import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import 'ilustracion_campus.dart';
+import 'marca_login.dart';
 import 'sesion_controller.dart';
 
 final _formatoCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -123,144 +123,246 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final bloqueado = _enviando || _segundosEspera > 0;
-    return Scaffold(
-      key: const Key('login'),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ContenidoCentrado(
-              child: AutofillGroup(
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(
-                        child: IconoAzulejo(
-                          Icons.school_rounded,
-                          tamano: 72,
-                          key: Key('login_logo'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        Textos.appNombre,
-                        textAlign: TextAlign.center,
-                        style: tema.textTheme.headlineMedium,
-                      ),
-                      Text(
-                        Textos.loginSubtitulo,
-                        textAlign: TextAlign.center,
-                        style: tema.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 24),
-                      if (_avisoSesion != null) ...[
-                        _Aviso(
-                          key: const Key('login_aviso_sesion'),
-                          texto: _avisoSesion!,
-                          icono: Icons.info_outline,
-                          fondo: tema.colorScheme.secondaryContainer,
-                          texto2: tema.colorScheme.onSecondaryContainer,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      TextFormField(
-                        key: const Key('login_email'),
-                        controller: _correo,
-                        enabled: !_enviando,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: Textos.loginCorreo,
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                        validator: (v) =>
-                            validarCorreo(v) ?? _errorServidor('email'),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('login_password'),
-                        controller: _contrasena,
-                        enabled: !_enviando,
-                        obscureText: _ocultar,
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        onFieldSubmitted: (_) => _enviar(),
-                        decoration: InputDecoration(
-                          labelText: Textos.loginContrasena,
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            key: const Key('login_toggle_password'),
-                            tooltip: _ocultar
-                                ? Textos.loginMostrarContrasena
-                                : Textos.loginOcultarContrasena,
-                            icon: Icon(
-                              _ocultar
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () =>
-                                setState(() => _ocultar = !_ocultar),
-                          ),
-                        ),
-                        validator: (v) =>
-                            validarContrasena(v) ?? _errorServidor('password'),
-                      ),
-                      const SizedBox(height: 16),
-                      if (_error != null) ...[
-                        _Aviso(
-                          key: const Key('login_error'),
-                          texto: _segundosEspera > 0
-                              ? '$_error ${Textos.podraIntentar(_segundosEspera)}'
-                              : _error!,
-                          icono: Icons.error_outline,
-                          fondo: tema.colorScheme.errorContainer,
-                          texto2: tema.colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      FilledButton(
-                        key: const Key('login_submit'),
-                        onPressed: bloqueado ? null : _enviar,
-                        child: _enviando
-                            ? Semantics(
-                                label: Textos.cargando,
-                                child: const SizedBox(
-                                  key: Key('login_progreso'),
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                  ),
-                                ),
-                              )
-                            : const Text(Textos.loginEntrar),
-                      ),
-                      TextButton(
-                        key: const Key('login_olvido'),
-                        onPressed: () => ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(Textos.olvidoContrasenaAviso),
-                            ),
-                          ),
-                        child: const Text(Textos.olvidoContrasena),
-                      ),
-                      const SizedBox(height: 16),
-                      const IlustracionCampus(),
-                    ],
-                  ),
+    final base = Theme.of(context);
+    final borde = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: Color(0xFFD5E3DB)),
+    );
+    // Tema verde UTH solo para esta pantalla.
+    final oscuro = base.brightness == Brightness.dark;
+    final tema = oscuro
+        ? base
+        : base.copyWith(
+            brightness: Brightness.light,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: PaletaLogin.verde,
+              primary: PaletaLogin.verde,
+              brightness: Brightness.light,
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: Colors.white,
+              border: borde,
+              enabledBorder: borde,
+              disabledBorder: borde,
+              focusedBorder: borde.copyWith(
+                borderSide: const BorderSide(
+                  color: PaletaLogin.verde,
+                  width: 1.6,
+                ),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
+              ),
+              prefixIconColor: PaletaLogin.tinta,
+              suffixIconColor: PaletaLogin.tinta,
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                backgroundColor: PaletaLogin.verde,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: PaletaLogin.verde,
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+    final bloqueado = _enviando || _segundosEspera > 0;
+    return Theme(
+      data: tema,
+      child: Scaffold(
+        key: const Key('login'),
+        backgroundColor: oscuro ? null : Colors.white,
+        body: Stack(
+          children: [
+            if (!oscuro) const Positioned.fill(child: FondoOndasLogin()),
+            SafeArea(child: _contenido(tema, bloqueado)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _contenido(ThemeData tema, bool bloqueado) {
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: ContenidoCentrado(
+                  child: AutofillGroup(
+                    child: Form(
+                      key: _form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const CabeceraMarcas(),
+                          const SizedBox(height: 20),
+                          const Center(
+                            child: LogoBirrete(key: Key('login_logo')),
+                          ),
+                          const SizedBox(height: 12),
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${Textos.appNombre} – ',
+                                  style: TextStyle(
+                                    color: tema.colorScheme.onSurface,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: 'UTH',
+                                  style: TextStyle(
+                                    color: tema.colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 30,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            Textos.loginSubtitulo,
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.bodyLarge?.copyWith(
+                              color: tema.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          if (_avisoSesion != null) ...[
+                            _Aviso(
+                              key: const Key('login_aviso_sesion'),
+                              texto: _avisoSesion!,
+                              icono: Icons.info_outline,
+                              fondo: tema.colorScheme.secondaryContainer,
+                              texto2: tema.colorScheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          TextFormField(
+                            key: const Key('login_email'),
+                            controller: _correo,
+                            enabled: !_enviando,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.email],
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              labelText: Textos.loginCorreo,
+                              prefixIcon: Icon(Icons.email_outlined),
+                            ),
+                            validator: (v) =>
+                                validarCorreo(v) ?? _errorServidor('email'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            key: const Key('login_password'),
+                            controller: _contrasena,
+                            enabled: !_enviando,
+                            obscureText: _ocultar,
+                            enableSuggestions: false,
+                            autocorrect: false,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
+                            onFieldSubmitted: (_) => _enviar(),
+                            decoration: InputDecoration(
+                              labelText: Textos.loginContrasena,
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                key: const Key('login_toggle_password'),
+                                tooltip: _ocultar
+                                    ? Textos.loginMostrarContrasena
+                                    : Textos.loginOcultarContrasena,
+                                icon: Icon(
+                                  _ocultar
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _ocultar = !_ocultar),
+                              ),
+                            ),
+                            validator: (v) =>
+                                validarContrasena(v) ??
+                                _errorServidor('password'),
+                          ),
+                          const SizedBox(height: 16),
+                          if (_error != null) ...[
+                            _Aviso(
+                              key: const Key('login_error'),
+                              texto: _segundosEspera > 0
+                                  ? '$_error ${Textos.podraIntentar(_segundosEspera)}'
+                                  : _error!,
+                              icono: Icons.error_outline,
+                              fondo: tema.colorScheme.errorContainer,
+                              texto2: tema.colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          FilledButton(
+                            key: const Key('login_submit'),
+                            onPressed: bloqueado ? null : _enviar,
+                            child: _enviando
+                                ? Semantics(
+                                    label: Textos.cargando,
+                                    child: const SizedBox(
+                                      key: Key('login_progreso'),
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3,
+                                      ),
+                                    ),
+                                  )
+                                : const Text(Textos.loginEntrar),
+                          ),
+                          TextButton(
+                            key: const Key('login_olvido'),
+                            onPressed: () => ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text(Textos.olvidoContrasenaAviso),
+                                ),
+                              ),
+                            child: const Text(Textos.olvidoContrasena),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 16),
+                child: IlustracionCampus(),
+              ),
+            ],
           ),
         ),
       ),

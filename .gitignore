@@ -38,3 +38,11 @@ Desktop.ini
 
 # AVD exclusivo de AulaCheck (Fase 10)
 .android-avd/
+promo/salida/
+dist/
+
+# POC Jitsi/JaaS: credenciales, claves y datos locales (nunca en Git)
+poc/jitsi/config.local.json
+poc/jitsi/secretos/
+poc/jitsi/data/
+poc/jitsi/data-selftest/

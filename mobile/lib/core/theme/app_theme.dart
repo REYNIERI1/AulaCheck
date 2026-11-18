@@ -2,24 +2,34 @@ import 'package:flutter/material.dart';
 
 /// Paleta del rediseño (boceto "Versión final").
 abstract final class Paleta {
-  static const azul = Color(0xFF1E5BD8);
-  static const fondo = Color(0xFFF4F7FC);
-  static const borde = Color(0xFFE3E9F4);
-  static const verde = Color(0xFF1F9D55);
+  /// Verde institucional UTH (primario).
+  static const marca = Color(0xFF0B7A3B);
+
+  /// Verde acento (secundario; "Presente", indicadores).
+  static const verde = Color(0xFF1FA463);
+
+  /// Fondo suave para chips y secciones.
+  static const verdeSuave = Color(0xFFE8F6EE);
+  static const fondo = Color(0xFFF3FAF5);
+  static const borde = Color(0xFFD5E8DC);
+  static const bordeTarjeta = Color(0xFFCFE6D8);
+  static const sombra = Color(0x330B7A3B);
   static const ambar = Color(0xFFF5A524);
   static const rojo = Color(0xFFD64545);
 
   // Modo oscuro.
-  static const fondoOscuro = Color(0xFF0F1522);
-  static const tarjetaOscura = Color(0xFF18202F);
-  static const bordeOscuro = Color(0xFF2A3447);
-  static const azulClaro = Color(0xFF8DB1FF);
+  static const fondoOscuro = Color(0xFF0C1712);
+  static const tarjetaOscura = Color(0xFF15241C);
+  static const bordeOscuro = Color(0xFF28402F);
+  static const verdeClaro = Color(0xFF5FD08F);
+  static const cabeceraOscura = Color(0xFF0E4D2B);
+  static const verdeSuaveOscuro = Color(0xFF1B3A2B);
 }
 
-/// Material 3 con primario `#1E5BD8`, fondo suave y tarjetas blancas con
+/// Material 3 con primario verde UTH `#0B7A3B`, fondo suave y tarjetas blancas con
 /// sombra tenue. Radio de tarjeta 16 dp, espaciado base 8 dp.
 abstract final class AppTheme {
-  static const semilla = Paleta.azul;
+  static const semilla = Paleta.marca;
   static const espacio = 8.0;
   static const radioTarjeta = 16.0;
   static const radioControl = 12.0;
@@ -33,8 +43,17 @@ abstract final class AppTheme {
     var esquema = ColorScheme.fromSeed(seedColor: semilla, brightness: brillo);
     esquema = claro
         ? esquema.copyWith(
-            primary: Paleta.azul,
+            primary: Paleta.marca,
             onPrimary: Colors.white,
+            tertiary: const Color(0xFFB9770E),
+            tertiaryContainer: const Color(0xFFFDF0D8),
+            onTertiaryContainer: const Color(0xFF45381C),
+            secondary: Paleta.verde,
+            onSecondary: Colors.white,
+            secondaryContainer: Paleta.verdeSuave,
+            onSecondaryContainer: const Color(0xFF0B3D20),
+            primaryContainer: Paleta.verdeSuave,
+            onPrimaryContainer: const Color(0xFF0B3D20),
             surface: Colors.white,
             surfaceContainerLowest: Colors.white,
             surfaceContainerLow: Paleta.fondo,
@@ -42,8 +61,16 @@ abstract final class AppTheme {
             error: Paleta.rojo,
           )
         : esquema.copyWith(
-            primary: Paleta.azulClaro,
-            onPrimary: const Color(0xFF0B1B3F),
+            primary: Paleta.verdeClaro,
+            onPrimary: const Color(0xFF06301A),
+            tertiary: const Color(0xFFFFCA28),
+            tertiaryContainer: const Color(0xFF45381C),
+            onTertiaryContainer: const Color(0xFFFDF0D8),
+            secondary: Paleta.verdeClaro,
+            secondaryContainer: Paleta.verdeSuaveOscuro,
+            onSecondaryContainer: const Color(0xFFD5F3E1),
+            primaryContainer: Paleta.verdeSuaveOscuro,
+            onPrimaryContainer: const Color(0xFFD5F3E1),
             surface: Paleta.tarjetaOscura,
             surfaceContainerLowest: Paleta.fondoOscuro,
             surfaceContainerLow: Paleta.tarjetaOscura,
@@ -80,7 +107,7 @@ abstract final class AppTheme {
       ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       appBarTheme: AppBarTheme(
-        backgroundColor: claro ? Paleta.azul : Paleta.tarjetaOscura,
+        backgroundColor: claro ? Paleta.marca : Paleta.cabeceraOscura,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -101,13 +128,13 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radioTarjeta),
           side: BorderSide(
-            color: claro ? const Color(0xFFD6E3FA) : const Color(0xFF2A3A5C),
+            color: claro ? Paleta.bordeTarjeta : Paleta.bordeOscuro,
           ),
         ),
         color: claro ? Colors.white : Paleta.tarjetaOscura,
         elevation: claro ? 1.5 : 0,
         shadowColor: claro
-            ? const Color(0x331E5BD8)
+            ? Paleta.sombra
             : Colors.black.withValues(alpha: 0.4),
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.symmetric(vertical: espacio / 2),
@@ -149,7 +176,13 @@ abstract final class AppTheme {
           foregroundColor: esquema.primary,
         ),
       ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: esquema.primary,
+        linearTrackColor: claro ? Paleta.verdeSuave : Paleta.verdeSuaveOscuro,
+      ),
       chipTheme: ChipThemeData(
+        selectedColor: claro ? Paleta.verdeSuave : Paleta.verdeSuaveOscuro,
+        checkmarkColor: esquema.primary,
         shape: const StadiumBorder(),
         side: BorderSide(color: claro ? Paleta.borde : Paleta.bordeOscuro),
         backgroundColor: claro ? Colors.white : Paleta.tarjetaOscura,
@@ -158,7 +191,7 @@ abstract final class AppTheme {
         backgroundColor: claro ? Colors.white : Paleta.tarjetaOscura,
         surfaceTintColor: Colors.transparent,
         elevation: 6,
-        shadowColor: const Color(0x331E5BD8),
+        shadowColor: Paleta.sombra,
         indicatorColor: esquema.primary.withValues(alpha: 0.14),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(

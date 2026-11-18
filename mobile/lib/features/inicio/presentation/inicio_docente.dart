@@ -189,7 +189,7 @@ class _FilaSesion extends ConsumerWidget {
   }
 }
 
-/// Chip de estado con color: En curso azul, Finalizada verde, Programada gris,
+/// Chip de estado con color: En curso verde marca, Finalizada verde, Programada gris,
 /// Cancelada rojo suave.
 class _ChipEstado extends StatelessWidget {
   const _ChipEstado(this.estadoApi);
@@ -199,7 +199,7 @@ class _ChipEstado extends StatelessWidget {
   Widget build(BuildContext context) {
     final etiqueta = EstadoSesionClase.etiquetaDe(estadoApi);
     final c = switch (EstadoSesionClase.fromApi(estadoApi)) {
-      EstadoSesionClase.enCurso => Paleta.azul,
+      EstadoSesionClase.enCurso => Paleta.marca,
       EstadoSesionClase.finalizada => Paleta.verde,
       EstadoSesionClase.cancelada => Paleta.rojo,
       _ => null,

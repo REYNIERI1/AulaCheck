@@ -11,8 +11,8 @@ class DistintivoSimulado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
-    final fondo = oscuro ? const Color(0xFF1F2F55) : const Color(0xFFE6EEFC);
-    final texto = oscuro ? const Color(0xFFB7CCFF) : const Color(0xFF17428F);
+    final fondo = oscuro ? const Color(0xFF1B3A2B) : const Color(0xFFE8F6EE);
+    final texto = oscuro ? const Color(0xFFA8E6C3) : const Color(0xFF0B5A2B);
     return Semantics(
       label: '${Textos.datosSimulados}. ${Textos.datosSimuladosDescripcion}',
       container: true,

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/textos.dart';
 import '../../../core/config/textos_docente.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colores_asistencia.dart';
 import '../../../core/time/reloj.dart';
 import '../../../shared/widgets/acciones.dart';
@@ -251,7 +252,7 @@ class _TabAsistencia extends ConsumerWidget {
                       segmentos: [
                         SegmentoDona(
                           r.presentes.toDouble(),
-                          const Color(0xFF22A05A),
+                          Paleta.verde,
                         ),
                         SegmentoDona(
                           r.tardes.toDouble(),

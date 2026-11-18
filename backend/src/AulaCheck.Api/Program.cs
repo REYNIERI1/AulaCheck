@@ -82,6 +82,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// IP real del cliente detrás de Cloudflare Tunnel (opt-in por configuración); antes del limitador de intentos.
+app.UseIpClienteCloudflare(app.Configuration);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

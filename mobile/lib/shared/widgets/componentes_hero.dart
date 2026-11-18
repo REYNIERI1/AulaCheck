@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'componentes_ui.dart';
 
-/// Tarjeta héroe: degradado azul `#1E5BD8 → #2F80ED`, texto blanco, esquinas de
+/// Tarjeta héroe: degradado verde `#0B7A3B → #1FA463`, texto blanco, esquinas de
 /// 20 dp. Muestra la métrica principal de cada inicio (solo con datos reales).
 class TarjetaHero extends StatelessWidget {
   const TarjetaHero({
@@ -46,12 +46,12 @@ class TarjetaHero extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: oscuro
-                ? const [Color(0xFF1B3F8F), Color(0xFF2764C8)]
-                : const [Paleta.azul, Color(0xFF2F80ED)],
+                ? const [Color(0xFF0B4D2A), Color(0xFF0E6B38)]
+                : const [Paleta.marca, Paleta.verde],
           ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x401E5BD8),
+              color: Color(0x400B7A3B),
               blurRadius: 14,
               offset: Offset(0, 6),
             ),
@@ -112,7 +112,7 @@ class TarjetaHero extends StatelessWidget {
   }
 }
 
-/// Botón blanco con texto azul, para usar dentro de una [TarjetaHero].
+/// Botón blanco con texto verde, para usar dentro de una [TarjetaHero].
 class BotonHero extends StatelessWidget {
   const BotonHero({
     super.key,
@@ -133,7 +133,7 @@ class BotonHero extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: Colors.white,
-          foregroundColor: Paleta.azul,
+          foregroundColor: Paleta.marca,
         ),
         icon: Icon(icono),
         label: Text(texto),
@@ -142,8 +142,8 @@ class BotonHero extends StatelessWidget {
   }
 }
 
-/// Estado vacío atractivo: círculo azul suave con un ícono grande, título
-/// opcional, texto, línea de ayuda y un botón azul de acción útil.
+/// Estado vacío atractivo: círculo verde suave con un ícono grande, título
+/// opcional, texto, línea de ayuda y un botón verde de acción útil.
 /// `decoracion` reemplaza al círculo (p. ej. dona y barras fantasma).
 class EstadoVacioIlustrado extends StatelessWidget {
   const EstadoVacioIlustrado({
@@ -255,7 +255,7 @@ class EstadoVacioIlustrado extends StatelessWidget {
   }
 }
 
-/// Dona y barras "fantasma" en azul claro, puramente decorativas (sin cifras).
+/// Dona y barras "fantasma" en verde claro, puramente decorativas (sin cifras).
 class IlustracionEstadisticas extends StatelessWidget {
   const IlustracionEstadisticas({super.key});
 

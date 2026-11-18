@@ -16,10 +16,10 @@ class ColorAzulejo {
 
   Color fondoEn(Brightness b) => b == Brightness.dark ? fondoOscuro : fondo;
 
-  static const azul = ColorAzulejo(
-    Color(0xFFE3ECFD),
-    Paleta.azul,
-    Color(0xFF223457),
+  static const marca = ColorAzulejo(
+    Paleta.verdeSuave,
+    Paleta.marca,
+    Paleta.verdeSuaveOscuro,
   );
   static const verde = ColorAzulejo(
     Color(0xFFDFF3E8),
@@ -36,16 +36,6 @@ class ColorAzulejo {
     Paleta.rojo,
     Color(0xFF45232A),
   );
-  static const violeta = ColorAzulejo(
-    Color(0xFFEBE3FA),
-    Color(0xFF6B46C1),
-    Color(0xFF30284A),
-  );
-  static const cian = ColorAzulejo(
-    Color(0xFFDDF3F7),
-    Color(0xFF0E8EA3),
-    Color(0xFF1B3A41),
-  );
 }
 
 /// Ícono sobre un cuadrado redondeado de fondo pastel.
@@ -53,7 +43,7 @@ class IconoAzulejo extends StatelessWidget {
   const IconoAzulejo(
     this.icono, {
     super.key,
-    this.color = ColorAzulejo.azul,
+    this.color = ColorAzulejo.marca,
     this.tamano = 44,
   });
 
@@ -89,7 +79,7 @@ class TarjetaIndicador extends StatelessWidget {
     required this.etiqueta,
     required this.valor,
     required this.icono,
-    this.color = ColorAzulejo.azul,
+    this.color = ColorAzulejo.marca,
     this.verde = false,
     this.onTap,
     this.compacta = false,
@@ -110,7 +100,7 @@ class TarjetaIndicador extends StatelessWidget {
     final tema = Theme.of(context);
     final oscuro = tema.brightness == Brightness.dark;
     final fondo = verde
-        ? (oscuro ? const Color(0xFF173226) : const Color(0xFFE6F6EC))
+        ? (oscuro ? Paleta.verdeSuaveOscuro : Paleta.verdeSuave)
         : null;
     return Card(
       color: fondo,
@@ -169,7 +159,7 @@ class TarjetaAcceso extends StatelessWidget {
     required this.etiqueta,
     required this.icono,
     required this.onTap,
-    this.color = ColorAzulejo.azul,
+    this.color = ColorAzulejo.marca,
   });
 
   final String etiqueta;
@@ -217,7 +207,7 @@ class FilaLista extends StatelessWidget {
     required this.titulo,
     required this.icono,
     this.subtitulo,
-    this.color = ColorAzulejo.azul,
+    this.color = ColorAzulejo.marca,
     this.trailing,
     this.onTap,
     this.semantica,
@@ -332,7 +322,7 @@ class AvatarIniciales extends StatelessWidget {
   }
 }
 
-/// Cabecera azul con esquinas inferiores redondeadas: avatar con iniciales,
+/// Cabecera verde con esquinas inferiores redondeadas: avatar con iniciales,
 /// rol (grande) y saludo "Hola, (nombre)". Sin campana (no hay notificaciones).
 class CabeceraRol extends ConsumerWidget {
   const CabeceraRol({super.key, this.rol});
@@ -366,7 +356,7 @@ class CabeceraRol extends ConsumerWidget {
             24,
           ),
           decoration: BoxDecoration(
-            color: oscuro ? Paleta.tarjetaOscura : Paleta.azul,
+            color: oscuro ? Paleta.cabeceraOscura : Paleta.marca,
             borderRadius: const BorderRadius.vertical(
               bottom: Radius.circular(28),
             ),
@@ -682,7 +672,7 @@ class RejillaDos extends StatelessWidget {
   }
 }
 
-/// Estructura común de los inicios: cabecera azul fija arriba y contenido debajo.
+/// Estructura común de los inicios: cabecera verde fija arriba y contenido debajo.
 class PaginaConCabecera extends StatelessWidget {
   const PaginaConCabecera({super.key, required this.cuerpo, this.rol});
   final Widget cuerpo;
@@ -707,7 +697,7 @@ class ConAzulejo extends StatelessWidget {
     super.key,
     required this.icono,
     required this.child,
-    this.color = ColorAzulejo.azul,
+    this.color = ColorAzulejo.marca,
   });
 
   final IconData icono;

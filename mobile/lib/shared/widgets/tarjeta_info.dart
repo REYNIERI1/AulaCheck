@@ -46,7 +46,12 @@ class TarjetaInfo extends StatelessWidget {
                       children: [
                         Text(titulo, style: tema.textTheme.titleMedium),
                         if (valor != null)
-                          Text(valor!, style: tema.textTheme.headlineSmall),
+                          Text(
+                            valor!,
+                            style: tema.textTheme.headlineSmall?.copyWith(
+                              color: tema.colorScheme.primary,
+                            ),
+                          ),
                         if (subtitulo != null)
                           Text(
                             subtitulo!,

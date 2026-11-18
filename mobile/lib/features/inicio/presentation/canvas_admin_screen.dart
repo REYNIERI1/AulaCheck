@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/config/textos.dart';
 import '../../../core/time/reloj.dart';
 import '../../../shared/widgets/contenido.dart';
@@ -46,7 +47,7 @@ class _DetalleSincronizacion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final (icono, color) = switch (s.resultado) {
-      'Exitosa' => (Icons.check_circle, const Color(0xFF1F9D55)),
+      'Exitosa' => (Icons.check_circle, Paleta.verde),
       'Fallida' => (Icons.error, tema.colorScheme.error),
       _ => (Icons.hourglass_top, tema.colorScheme.tertiary),
     };

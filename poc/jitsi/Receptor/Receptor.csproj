@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- POC aislada Jitsi/JaaS (no forma parte de AulaCheck.sln). Solo referencia el motor de asistencia existente.
+       Compilar SIEMPRE en Debug: la API de feria usa los binarios Release y no debe tocarse. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <RootNamespace>AulaCheck.Poc.Jitsi</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\backend\src\AulaCheck.Application\AulaCheck.Application.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AulaCheck POC Jitsi</title>
+<style>
+:root{--v:#0B7A3B;--v2:#1FA463;--vs:#E8F6EE}
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#F4FAF6;color:#14261c}
+header{background:linear-gradient(90deg,var(--v),var(--v2));color:#fff;padding:14px 20px}
+header h1{margin:0;font-size:20px}header small{opacity:.9}
+main{max-width:1000px;margin:16px auto;padding:0 14px}
+.card{background:#fff;border:1px solid #cfe6d8;border-radius:10px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:16px;color:var(--v)}
+button{background:var(--v);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;cursor:pointer;margin:2px}
+button.sec{background:#fff;color:var(--v);border:1px solid var(--v)}
+.aviso{background:#FFF4D6;border-left:5px solid #E0A800;padding:8px 12px;border-radius:6px;margin-bottom:12px}
+.test{background:#FDE2E2;border-left-color:#C62828}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #e1efe6;padding:6px 8px;text-align:left}
+th{background:var(--vs)}
+.p{font-weight:700}.Presente{color:#1b8a4b}.Tarde{color:#b7791f}.Ausente{color:#c62828}
+.link{display:flex;gap:10px;align-items:center;border-bottom:1px solid #e1efe6;padding:8px 0;flex-wrap:wrap}
+.link .qr{width:110px;height:110px}.link input{flex:1;min-width:200px;font-size:11px}
+small.m{color:#4a5d52}
+</style></head><body>
+<header><h1>AulaCheck – UTH · POC Jitsi (JaaS)</h1><small>Laboratorio aislado · datos y cuentas ficticios · asistencia calculada con el motor de AulaCheck</small></header>
+<main>
+<div id="modo"></div>
+<div class="card"><h2>1. Sala y participantes</h2>
+  <button id="crear">Crear sala nueva</button> <span id="sala" class="p"></span>
+  <p><small class="m">Cada enlace lleva un JWT firmado con la identidad ficticia. Ábrelo en un celular (se abre en la app Jitsi Meet o en el navegador). El docente es moderador y debe entrar primero.</small></p>
+  <div id="enlaces"></div></div>
+<div class="card"><h2>2. Clase</h2>
+  Tolerancia (min) <input id="tol" type="number" value="5" style="width:60px"> Mínimo (%) <input id="min" type="number" value="50" style="width:60px">
+  <button id="iniciar">Iniciar clase</button><button id="fin" class="sec">Finalizar clase</button>
+  <p id="ventana"><small class="m"></small></p></div>
+<div class="card"><h2>3. Asistencia calculada (eventos reales de JaaS)</h2>
+  <div id="adv"></div><table id="tabla"><thead><tr><th>Estudiante</th><th>Estado</th><th>% conexión</th><th>Minutos</th><th>1.ª entrada (UTC)</th><th>Última salida (UTC)</th><th>Reconexiones</th><th>Código</th></tr></thead><tbody></tbody></table>
+  <h2 style="margin-top:14px">No identificados</h2><div id="noid"><small class="m">—</small></div></div>
+<div class="card"><h2>4. Línea de tiempo de eventos recibidos</h2><table id="linea"><thead><tr><th>Hora (UTC)</th><th>Evento</th><th>Identidad (JWT)</th><th>Nombre</th><th>Motivo</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'X-Poc':'1','Content-Type':'application/json'},body:b?JSON.stringify(b):'{}'}).then(r=>r.json());
+const hora=t=>t?new Date(t).toISOString().substring(11,19):'—';
+function pintarSala(s){
+  if(!s||!s.sala){$('#sala').textContent='(sin sala)';return;}
+  $('#sala').textContent=s.sala;
+  if(s.enlaces){const c=$('#enlaces');c.innerHTML='';s.enlaces.forEach(e=>{
+    const d=document.createElement('div');d.className='link';
+    let img='';try{const q=qrcode(0,'L');q.addData(e.url);q.make();img=q.createImgTag(2,0);}catch(x){}
+    d.innerHTML='<div class="qr">'+img+'</div><div><b>'+e.nombre+'</b><br><small class="m">'+(e.moderador?'Moderador':'Estudiante')+' · id '+e.id+'</small></div><input readonly value="'+e.url+'"><button class="sec">Copiar</button> <a href="'+e.url+'" target="_blank"><button class="sec">Abrir</button></a>';
+    d.querySelector('button').onclick=()=>navigator.clipboard.writeText(e.url);c.appendChild(d);});}
+  $('#ventana small').textContent=s.inicioUtc?('Inicio '+hora(s.inicioUtc)+' UTC'+(s.finUtc?' · Fin '+hora(s.finUtc)+' UTC':' · en curso')):'Aún no iniciada.';
+}
+async function refrescar(){
+  const r=await fetch('/api/resultado').then(r=>r.json());
+  if(!r.sala)return;
+  const tb=$('#tabla tbody');tb.innerHTML='';
+  (r.asistencia||[]).forEach(f=>{tb.insertAdjacentHTML('beforeend','<tr><td>'+f.nombre+'</td><td class="p '+f.estado+'">'+f.estado+'</td><td>'+f.porcentaje+' %</td><td>'+f.minutos+'</td><td>'+hora(f.primeraEntradaUtc)+'</td><td>'+hora(f.ultimaSalidaUtc)+'</td><td>'+f.reconexiones+'</td><td>'+f.codigo+'</td></tr>');});
+  $('#adv').innerHTML=(r.advertencias||[]).map(a=>'<div class="aviso">'+a+'</div>').join('');
+  $('#noid').innerHTML=(r.noIdentificados||[]).length?r.noIdentificados.map(n=>'<div>'+n.nombreMostrado+' · '+hora(n.entradaUtc)+' → '+hora(n.salidaUtc)+'</div>').join(''):'<small class="m">Ninguno.</small>';
+  const lb=$('#linea tbody');lb.innerHTML='';
+  (r.linea||[]).forEach(e=>lb.insertAdjacentHTML('beforeend','<tr><td>'+hora(e.utc)+'</td><td>'+e.tipo.replace('PARTICIPANT_','')+'</td><td>'+(e.userId||'(sin JWT)')+'</td><td>'+e.nombre+'</td><td>'+(e.motivo||'')+'</td></tr>'));
+}
+$('#crear').onclick=async()=>pintarSala(await post('/api/sesion/crear'));
+$('#iniciar').onclick=async()=>pintarSala(await post('/api/sesion/iniciar',{toleranciaMin:+$('#tol').value,minimoPct:+$('#min').value}));
+$('#fin').onclick=async()=>pintarSala(await post('/api/sesion/finalizar'));
+(async()=>{const c=await fetch('/api/config').then(r=>r.json());
+  $('#modo').innerHTML=c.modoPruebaTecnica?'<div class="aviso test"><b>MODO PRUEBA TÉCNICA:</b> claves ficticias; no es la demostración con JaaS real.</div>':'';
+  const s=await fetch('/api/sesion').then(r=>r.json());
+  if(s.sala){pintarSala(s);}
+  setInterval(refrescar,3000);refrescar();})();
+</script></body></html>

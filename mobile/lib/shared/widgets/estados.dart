@@ -21,7 +21,7 @@ class EstadoCargando extends StatelessWidget {
   }
 }
 
-/// Estado vacío con un mensaje útil (aspecto ilustrado: círculo azul suave con
+/// Estado vacío con un mensaje útil (aspecto ilustrado: círculo verde suave con
 /// ícono, título, ayuda y, si corresponde, un botón de acción).
 class EstadoVacio extends StatelessWidget {
   const EstadoVacio({

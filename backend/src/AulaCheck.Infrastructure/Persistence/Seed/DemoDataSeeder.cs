@@ -23,6 +23,8 @@ public sealed class DemoDataSeeder
     /// <summary>Contraseña de TODOS los usuarios demo. Solo para desarrollo; en la base se guarda únicamente su hash.</summary>
     public const string DemoPassword = "Cambiar.Esta.Clave.Demo!1";
 
+    private readonly string _contrasenaSembrada;
+
     /// <summary>Dominio reservado de los correos demo.</summary>
     public const string DominioDemo = "@demo.aulacheck.test";
 
@@ -96,11 +98,20 @@ public sealed class DemoDataSeeder
 
     private readonly IPasswordHasher _passwordHasher;
 
-    /// <summary>Crea el sembrador.</summary>
-    public DemoDataSeeder(IPasswordHasher passwordHasher)
+    /// <summary>Crea el sembrador. Si <paramref name="contrasena"/> es nula se usa <see cref="DemoPassword"/>.</summary>
+    /// <exception cref="ArgumentException">Si la contraseña indicada tiene menos de 12 caracteres.</exception>
+    public DemoDataSeeder(IPasswordHasher passwordHasher, string? contrasena = null)
     {
         ArgumentNullException.ThrowIfNull(passwordHasher);
+        if (contrasena is not null && contrasena.Length < PersistenceServiceCollectionExtensions.SeedPasswordLongitudMinima)
+        {
+            throw new ArgumentException(
+                $"La contraseña de siembra debe tener al menos {PersistenceServiceCollectionExtensions.SeedPasswordLongitudMinima} caracteres.",
+                nameof(contrasena));
+        }
+
         _passwordHasher = passwordHasher;
+        _contrasenaSembrada = contrasena ?? DemoPassword;
     }
 
     /// <summary>Siembra los datos demo que aún no existen (versión síncrona, para <c>UseSeeding</c>).</summary>
@@ -199,7 +210,7 @@ public sealed class DemoDataSeeder
     }
 
     private Usuario NuevoAdministrador()
-        => new(EmailAdministrador, _passwordHasher.Hash(DemoPassword), NombreAdministrador, RolUsuario.Administrador, CreacionUtc);
+        => new(EmailAdministrador, _passwordHasher.Hash(_contrasenaSembrada), NombreAdministrador, RolUsuario.Administrador, CreacionUtc);
 
     // Se guarda por etapas porque cada una necesita los Ids (IDENTITY) generados por la anterior.
     private void EjecutarEtapas(DbContext context)
@@ -249,7 +260,7 @@ public sealed class DemoDataSeeder
     }
 
     private Usuario NuevoUsuario(string correo, string nombre, RolUsuario rol)
-        => new(correo + DominioDemo, _passwordHasher.Hash(DemoPassword), nombre, rol, CreacionUtc);
+        => new(correo + DominioDemo, _passwordHasher.Hash(_contrasenaSembrada), nombre, rol, CreacionUtc);
 
     // Etapa 2: perfiles académicos. Se usan las sobrecargas que reciben el Usuario para que el dominio valide el rol.
     private static IEnumerable<object> CrearDocentesYEstudiantes(DatosDemo d)

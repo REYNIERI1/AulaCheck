@@ -18,8 +18,20 @@ public static class PersistenceServiceCollectionExtensions
     /// <summary>Única base de datos permitida (comparación ordinal, sensible a mayúsculas).</summary>
     public const string BaseDeDatosPermitida = "AulaCheckDB";
 
+    /// <summary>Base de datos del entorno "Feria" (publicación controlada).</summary>
+    public const string BaseDeDatosFeria = "AulaCheckFeria";
+
+    /// <summary>Lista blanca exacta de bases permitidas (comparación ordinal, sensible a mayúsculas).</summary>
+    public static readonly IReadOnlyList<string> BasesDeDatosPermitidas = [BaseDeDatosPermitida, BaseDeDatosFeria];
+
     /// <summary>Clave de configuración que activa la siembra de datos demo.</summary>
     public const string SeedDemoDataKey = "Database:SeedDemoData";
+
+    /// <summary>Clave opcional con la contraseña de los usuarios sembrados (mínimo 12 caracteres).</summary>
+    public const string SeedPasswordKey = "Database:SeedPassword";
+
+    /// <summary>Longitud mínima de <c>Database:SeedPassword</c>.</summary>
+    public const int SeedPasswordLongitudMinima = 12;
 
     /// <summary>
     /// Registra <see cref="AulaCheckDbContext"/>.
@@ -36,6 +48,18 @@ public static class PersistenceServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // Contraseña de siembra opcional: si es demasiado corta, la API no arranca (el mensaje no incluye el valor).
+        var seedPassword = configuration[SeedPasswordKey];
+        if (string.IsNullOrEmpty(seedPassword))
+        {
+            seedPassword = null;
+        }
+        else if (seedPassword.Length < SeedPasswordLongitudMinima)
+        {
+            throw new InvalidOperationException(
+                $"'{SeedPasswordKey}' debe tener al menos {SeedPasswordLongitudMinima} caracteres.");
+        }
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
 
@@ -67,7 +91,7 @@ public static class PersistenceServiceCollectionExtensions
 
             if (sembrarDatosDemo)
             {
-                var seeder = new DemoDataSeeder(sp.GetRequiredService<IPasswordHasher>());
+                var seeder = new DemoDataSeeder(sp.GetRequiredService<IPasswordHasher>(), seedPassword);
                 options.UseSeeding((context, _) => seeder.Seed(context));
                 options.UseAsyncSeeding((context, _, cancellationToken) => seeder.SeedAsync(context, cancellationToken));
             }
@@ -91,11 +115,11 @@ public static class PersistenceServiceCollectionExtensions
                 $"La cadena de conexión '{ConnectionStringName}' no tiene un formato válido.", ex);
         }
 
-        if (!string.Equals(builder.InitialCatalog, BaseDeDatosPermitida, StringComparison.Ordinal))
+        if (!BasesDeDatosPermitidas.Contains(builder.InitialCatalog, StringComparer.Ordinal))
         {
             throw new InvalidOperationException(
                 $"La cadena de conexión '{ConnectionStringName}' apunta a la base '{builder.InitialCatalog}'. " +
-                $"AulaCheck solo puede usar la base '{BaseDeDatosPermitida}'.");
+                $"AulaCheck solo puede usar una de estas bases: {string.Join(", ", BasesDeDatosPermitidas)}.");
         }
 
         if (!builder.IntegratedSecurity)
