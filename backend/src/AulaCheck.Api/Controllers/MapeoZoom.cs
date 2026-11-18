@@ -20,7 +20,7 @@ internal static class MapeoZoom
     public static TipoEventoReunion Tipo(string tipo) => Enum.Parse<TipoEventoReunion>(tipo);
 
     public static ReunionResponse Mapear(ReunionResumen r)
-        => new(r.Id, r.SesionId, r.Proveedor, r.IdReunionExterna, r.CreadaEnUtc, r.Eventos, Simulada: true);
+        => new(r.Id, r.SesionId, r.Proveedor, r.IdReunionExterna, r.CreadaEnUtc, r.Eventos, Simulada: !string.Equals(r.Proveedor, AulaCheck.Application.Jitsi.JitsiOptions.Proveedor, StringComparison.Ordinal));
 
     public static IngestaResultadoResponse Mapear(ResultadoIngesta r)
         => new(

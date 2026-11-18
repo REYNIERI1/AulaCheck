@@ -48,6 +48,7 @@ public class DependencyInjectionTests
     [Theory]
     [InlineData("AulaCheckDB")]
     [InlineData("AulaCheckFeria")]
+    [InlineData("AulaCheckJitsi")]
     public void AddInfrastructure_ConBasePermitida_NoLanza(string baseDeDatos)
         => Registrar(ConBase(baseDeDatos));
 

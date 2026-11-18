@@ -44,6 +44,14 @@ public static class DependencyInjection
             sp.GetService<ILogger<SimulatedZoomProvider>>()));
         services.AddHostedService<ZoomSimulatorStartupCheck>();
 
+        // Jitsi as a Service (REAL, apagado por defecto). Las opciones las valida Application.JitsiOptionsValidator.
+        services.AddOptions<AulaCheck.Application.Jitsi.JitsiOptions>()
+            .Bind(configuration.GetSection(AulaCheck.Application.Jitsi.JitsiOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IEmisorEnlacesReunion>(sp => new Jitsi.JaasEmisorEnlaces(
+            sp.GetRequiredService<IOptions<AulaCheck.Application.Jitsi.JitsiOptions>>().Value,
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+
         return services;
     }
 }

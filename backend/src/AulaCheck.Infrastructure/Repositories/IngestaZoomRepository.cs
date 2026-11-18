@@ -148,6 +148,28 @@ internal sealed class IngestaZoomRepository(AulaCheckDbContext db) : IIngestaZoo
             .ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<IdentidadUsuario?> ObtenerIdentidadUsuarioAsync(int usuarioId, CancellationToken cancellationToken = default)
+        => await db.Usuarios.AsNoTracking()
+            .Where(u => u.Id == usuarioId)
+            .Select(u => new IdentidadUsuario(u.NombreCompleto, u.Email))
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SesionEnCursoEstudiante>> ListarSesionesEnCursoDeEstudianteAsync(int estudianteId, string proveedor, CancellationToken cancellationToken = default)
+    {
+        var filas = await db.SesionesClase.AsNoTracking()
+            .Where(s => s.Estado == EstadoSesion.EnCurso
+                        && s.Asignatura.Matriculas.Any(m => m.EstudianteId == estudianteId && m.Estado == EstadoMatricula.Activa)
+                        && db.ReunionesVirtuales.Any(r => r.SesionClaseId == s.Id && r.Proveedor == proveedor))
+            .OrderBy(s => s.InicioRealUtc)
+            .Select(s => new { s.Id, s.AsignaturaId, s.Asignatura.Codigo, s.Asignatura.Nombre, s.Titulo, s.InicioRealUtc })
+            .ToListAsync(cancellationToken);
+        return filas
+            .Select(f => new SesionEnCursoEstudiante(f.Id, f.AsignaturaId, f.Codigo, f.Nombre, f.Titulo, FechasSql.ComoUtc(f.InicioRealUtc)))
+            .ToList();
+    }
+
     private static async Task<ReunionResumen?> ProyectarReunion(IQueryable<ReunionVirtual> consulta, CancellationToken cancellationToken)
     {
         var f = await consulta

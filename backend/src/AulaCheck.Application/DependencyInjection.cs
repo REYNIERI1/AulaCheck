@@ -48,6 +48,10 @@ public static class DependencyInjection
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ZoomOptions>, ZoomOptionsValidator>());
         services.AddScoped<IngestaZoomService>();
 
+        // Reuniones reales con Jitsi as a Service (apagado por defecto). IEmisorEnlacesReunion lo registra AddIntegrations.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AulaCheck.Application.Jitsi.JitsiOptions>, AulaCheck.Application.Jitsi.JitsiOptionsValidator>());
+        services.AddScoped<AulaCheck.Application.Jitsi.JitsiService>();
+
         // Motor de asistencia y ajustes manuales (Fase 8). Las opciones (Asistencia) las enlaza la API; aquí solo se
         // registra su validador.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AsistenciaOptions>, AsistenciaOptionsValidator>());

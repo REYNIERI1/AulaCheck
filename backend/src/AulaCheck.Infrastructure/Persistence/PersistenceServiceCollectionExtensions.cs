@@ -21,8 +21,11 @@ public static class PersistenceServiceCollectionExtensions
     /// <summary>Base de datos del entorno "Feria" (publicación controlada).</summary>
     public const string BaseDeDatosFeria = "AulaCheckFeria";
 
+    /// <summary>Base de datos del entorno "Jitsi" (pruebas de la integración real con JaaS; copia de la de feria).</summary>
+    public const string BaseDeDatosJitsi = "AulaCheckJitsi";
+
     /// <summary>Lista blanca exacta de bases permitidas (comparación ordinal, sensible a mayúsculas).</summary>
-    public static readonly IReadOnlyList<string> BasesDeDatosPermitidas = [BaseDeDatosPermitida, BaseDeDatosFeria];
+    public static readonly IReadOnlyList<string> BasesDeDatosPermitidas = [BaseDeDatosPermitida, BaseDeDatosFeria, BaseDeDatosJitsi];
 
     /// <summary>Clave de configuración que activa la siembra de datos demo.</summary>
     public const string SeedDemoDataKey = "Database:SeedDemoData";

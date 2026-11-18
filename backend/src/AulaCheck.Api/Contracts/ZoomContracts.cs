@@ -6,7 +6,7 @@ using AulaCheck.Application.Zoom;
 namespace AulaCheck.Api.Contracts;
 
 /// <summary>
-/// <c>ReunionDto</c>. <c>Simulada</c> es siempre <c>true</c>: hoy la única fuente es un simulador (<c>ZoomSimulator</c>),
+/// <c>ReunionDto</c>. <c>Simulada</c> es <c>true</c> salvo en las reuniones reales de Jitsi (<c>JitsiJaaS</c>); la fuente predeterminada es un simulador (<c>ZoomSimulator</c>),
 /// no existe ninguna conexión real con Zoom.
 /// </summary>
 public sealed record ReunionResponse(int Id, int SesionId, string Proveedor, string IdReunionExterna, DateTime CreadaEnUtc, int Eventos, bool Simulada);
@@ -237,3 +237,9 @@ public static class MapeoZoomPatrones
     /// <summary>Tipo de evento normalizado.</summary>
     public const string PatronTipo = "^(ParticipantJoined|ParticipantLeft)$";
 }
+
+/// <summary>Enlace de ingreso a la reunión real de una sesión (<c>url</c> lleva un JWT de vigencia corta: no registrarlo ni compartirlo).</summary>
+public sealed record EnlaceReunionResponse(string Url, string Sala, bool Moderador, string Proveedor);
+
+/// <summary>Sesión En curso del estudiante que tiene reunión real (para el botón «Unirme»).</summary>
+public sealed record SesionEnCursoResponse(int SesionId, int AsignaturaId, string CodigoAsignatura, string NombreAsignatura, string Titulo, DateTime? InicioRealUtc);

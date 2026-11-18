@@ -96,6 +96,15 @@ internal sealed class IngestaEnMemoria : IIngestaZoomRepository, IUnidadDeTrabaj
             .Select(e => new EventoLectura(e.Id, e.IdParticipanteExterno, e.NombreMostrado, e.Email, e.TipoEvento, e.OcurridoEnUtc, e.RecibidoEnUtc, e.EstudianteId, e.Resultado, e.Anomalia))
             .ToList());
 
+    public IdentidadUsuario? Identidad { get; set; }
+
+    public List<SesionEnCursoEstudiante> EnCurso { get; } = [];
+
+    public Task<IdentidadUsuario?> ObtenerIdentidadUsuarioAsync(int usuarioId, CancellationToken cancellationToken = default) => Task.FromResult(Identidad);
+
+    public Task<IReadOnlyList<SesionEnCursoEstudiante>> ListarSesionesEnCursoDeEstudianteAsync(int estudianteId, string proveedor, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<SesionEnCursoEstudiante>>(EnCurso.ToList());
+
     public Task<ResultadoGuardado> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         foreach (var p in _pendientesAlta)

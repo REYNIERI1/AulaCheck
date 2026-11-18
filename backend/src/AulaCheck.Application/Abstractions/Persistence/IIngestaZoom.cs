@@ -110,4 +110,20 @@ public interface IIngestaZoomRepository
 
     /// <summary>Eventos de la reunión (sin rastreo), por instante e Id.</summary>
     Task<IReadOnlyList<EventoLectura>> ListarEventosAsync(int reunionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Nombre y correo de un usuario (para la identidad del participante en una reunión real).</summary>
+    Task<IdentidadUsuario?> ObtenerIdentidadUsuarioAsync(int usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>Sesiones En curso de las asignaturas con matrícula Activa del estudiante que tienen reunión del proveedor.</summary>
+    Task<IReadOnlyList<SesionEnCursoEstudiante>> ListarSesionesEnCursoDeEstudianteAsync(int estudianteId, string proveedor, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Nombre y correo de un usuario (datos personales: no registrar en logs).</summary>
+public sealed record IdentidadUsuario(string NombreCompleto, string Email)
+{
+    /// <summary>Representación segura para logs: sin datos personales.</summary>
+    private bool PrintMembers(System.Text.StringBuilder builder) => false;
+}
+
+/// <summary>Sesión En curso de un estudiante con reunión virtual (para el botón «Unirme»).</summary>
+public sealed record SesionEnCursoEstudiante(int SesionId, int AsignaturaId, string CodigoAsignatura, string NombreAsignatura, string Titulo, DateTime? InicioRealUtc);
