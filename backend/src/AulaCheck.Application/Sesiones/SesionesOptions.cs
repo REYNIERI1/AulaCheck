@@ -22,6 +22,12 @@ public sealed class SesionesOptions
 
     /// <summary>Minutos antes del inicio programado desde los que se permite iniciar una sesión (0 a 1440).</summary>
     public int MinutosAnticipacionInicio { get; set; } = 60;
+
+    /// <summary>
+    /// Solo para ENTORNOS DE PRUEBA: permite crear y editar sesiones del mismo docente con horarios que se solapan
+    /// (por defecto <c>false</c>: se rechaza con 409 <c>CONFLICTO_HORARIO</c>).
+    /// </summary>
+    public bool PermitirHorariosSolapados { get; set; }
 }
 
 /// <summary>Valida <see cref="SesionesOptions"/> al arrancar (la zona horaria debe existir en el sistema).</summary>

@@ -553,7 +553,7 @@ public sealed partial class SesionesClaseService(
 
         var existentes = await sesiones.ListarHorariosDelDocenteAsync(docenteId, intervalos[0].InicioUtc, intervalos[^1].FinUtc, null, ct);
         var conflictos = ConflictosHorario.Buscar(intervalos, existentes);
-        if (conflictos.Count > 0)
+        if (!opciones.Value.PermitirHorariosSolapados && conflictos.Count > 0)
         {
             return Resultado<IReadOnlyList<int>>.Conflicto(
                 ConflictosHorario.Mensaje(conflictos, incluirSolicitado: serieId is not null),
@@ -663,7 +663,7 @@ public sealed partial class SesionesClaseService(
             var intervalo = new IntervaloUtc(datos.InicioProgramadoUtc, datos.FinProgramadoUtc);
             var existentes = await sesiones.ListarHorariosDelDocenteAsync(docenteId, intervalo.InicioUtc, intervalo.FinUtc, id, ct);
             var conflictos = ConflictosHorario.Buscar([intervalo], existentes);
-            if (conflictos.Count > 0)
+            if (!opciones.Value.PermitirHorariosSolapados && conflictos.Count > 0)
             {
                 return Resultado<bool>.Conflicto(ConflictosHorario.Mensaje(conflictos, incluirSolicitado: false), CodigosSesion.ConflictoHorario);
             }
