@@ -31,9 +31,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\jitsi-prueba-api.ps1
 
 ## Prueba con celulares
 1. Instala `AulaCheck-UTH-jitsi.apk` en 2 o 3 celulares y la app **Jitsi Meet** (Play Store).
-2. Docente (`docente01@demo.aulacheck.test`, contraseña en `.tools\feria-credenciales.txt`): asignatura **DEMO-IS1** →
+2. Docente (`docente01@demo.aulacheck.test`, contraseña en `.tools\feria-credenciales.txt`): asignatura **Bases de Datos I (DEMO-BD1)** →
    Sesiones → **+** (crea una sesión) → ábrela → **Crear reunión real (Jitsi)** → **Iniciar** → **Unirme como moderador**.
-3. Estudiante (`estudiante01@demo.aulacheck.test`, matriculado en DEMO-IS1): en **Inicio** aparece **Clase en curso** →
+3. Estudiante (`estudiante01@demo.aulacheck.test`, matriculado en DEMO-BD1): en **Inicio** aparece **Clase en curso** →
    **Unirme a la reunión**.
 4. Docente: en la sesión, las pestañas **Participaciones** se actualizan solas con las entradas y salidas reales.
    Prueba salir y volver a entrar (reconexión).

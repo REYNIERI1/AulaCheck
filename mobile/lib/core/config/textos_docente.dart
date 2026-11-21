@@ -91,6 +91,7 @@ abstract final class TD {
   // Reunión y simulador
   static const reunionSimulador = 'Reunión y simulador de Zoom';
   static const reunionJitsi = 'Reunión real (Jitsi)';
+  static const reunionRealCreada = 'Reunión real creada.';
   static const datosRealesJitsi = 'Datos reales (Jitsi)';
   static const crearReunionJitsi = 'Crear reunión real (Jitsi)';
   static const unirmeModerador = 'Unirme como moderador';

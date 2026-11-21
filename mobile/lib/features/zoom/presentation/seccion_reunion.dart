@@ -70,7 +70,7 @@ class _SeccionReunionState extends ConsumerState<SeccionReunion> {
     final r = await _ejecutar(
       () => ref.read(zoomRepositoryProvider).crearReunionJitsi(_id),
     );
-    if (r != null && mounted) avisar(context, TD.reunionCreada);
+    if (r != null && mounted) avisar(context, TD.reunionRealCreada);
   }
 
   /// Ejecuta una acción sin doble envío; avisa del error y refresca.
