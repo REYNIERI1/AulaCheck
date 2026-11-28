@@ -42,7 +42,7 @@ class ReportesRepository extends ApiBase {
 
   // Rutas de los tres CSV del contrato.
   static String csvReporte(int asignaturaId) =>
-      '${rutaReporte(asignaturaId)}.csv';
+      '${rutaReporte(asignaturaId)}-detalle.csv';
   static String csvHistorial(int estudianteId) =>
       '${rutaHistorial(estudianteId)}.csv';
   static String csvSesion(int sesionId) =>

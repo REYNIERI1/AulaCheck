@@ -175,7 +175,7 @@ class _ReportesTabState extends ConsumerState<ReportesTab> {
             key: const Key('reporte_exportar'),
             path: ReportesRepository.csvReporte(_id),
             query: rango.query,
-            nombrePorDefecto: 'asistencia-asignatura-$_id.csv',
+            nombrePorDefecto: 'asistencia-detalle-asignatura-$_id.csv',
           ),
           SwitchListTile(
             key: const Key('reporte_solo_riesgo'),

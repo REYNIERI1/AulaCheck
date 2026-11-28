@@ -88,6 +88,42 @@ public sealed class ReportesController(ReportesService reportes) : ControllerBas
         return resultado.EsCorrecto ? Csv(resultado.Valor!) : this.Problema(resultado);
     }
 
+    /// <summary>
+    /// CSV de detalle de una asignatura: una fila por estudiante y por sesión procesada, con la fecha y la hora de la clase.
+    /// Complementa al resumen por estudiante (<c>asistencia.csv</c>), que no cambia.
+    /// </summary>
+    /// <param name="id">Asignatura.</param>
+    /// <param name="desde">Inicio real mayor o igual (instante con zona).</param>
+    /// <param name="hasta">Inicio real menor estricto (instante con zona).</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    /// <response code="200">CSV <c>asistencia-detalle-asignatura-{id}.csv</c>.</response>
+    /// <response code="400">Fechas sin zona, <c>desde &gt; hasta</c> o rango mayor de 366 días.</response>
+    /// <response code="401">Sin token, o token inválido o expirado.</response>
+    /// <response code="403">El usuario es Estudiante.</response>
+    /// <response code="404">No existe, o es de otro docente.</response>
+    /// <response code="422"><c>LIMITE_EXPORTACION</c>.</response>
+    [HttpGet("asignaturas/{id:int}/reportes/asistencia-detalle.csv")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "text/csv")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public async Task<ActionResult> ReporteAsignaturaDetalleCsv(
+        int id,
+        [FromQuery, ConZonaHoraria] DateTime? desde = null,
+        [FromQuery, ConZonaHoraria] DateTime? hasta = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (User.ObtenerSolicitante() is not { } solicitante)
+        {
+            return Challenge();
+        }
+
+        var resultado = await reportes.ReporteAsignaturaDetalleCsvAsync(id, Rango(desde, hasta), solicitante, cancellationToken);
+        return resultado.EsCorrecto ? Csv(resultado.Valor!) : this.Problema(resultado);
+    }
+
     /// <summary>CSV de la asistencia de una sesión procesada (una fila por estudiante, con la explicación).</summary>
     /// <param name="id">Sesión.</param>
     /// <param name="cancellationToken">Cancelación.</param>

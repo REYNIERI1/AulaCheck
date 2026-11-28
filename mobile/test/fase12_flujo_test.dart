@@ -81,7 +81,7 @@ class Api {
       }
       return ResponseBody.fromBytes([0xEF, 0xBB, 0xBF, ...utf8.encode('"NumeroCuenta","NombreCompleto"\r\n')], 200, headers: {
         Headers.contentTypeHeader: ['text/csv; charset=utf-8'],
-        'content-disposition': ['attachment; filename="asistencia-asignatura-11.csv"'],
+        'content-disposition': ['attachment; filename="asistencia-detalle-asignatura-11.csv"'],
       });
     }
     return apiFeliz(rol)(o) as ResponseBody;
@@ -203,10 +203,10 @@ void main() {
       expect(k('reporte_totales'), findsOneWidget);
       // exportar
       await toc(t, 'reporte_exportar');
-      expect(salida.guardados.keys, ['asistencia-asignatura-11.csv']);
+      expect(salida.guardados.keys, ['asistencia-detalle-asignatura-11.csv']);
       expect(salida.guardados.values.first.take(3), [0xEF, 0xBB, 0xBF]);
       expect(salida.compartidos, hasLength(1));
-      expect(find.text('Archivo listo: asistencia-asignatura-11.csv'), findsOneWidget);
+      expect(find.text('Archivo listo: asistencia-detalle-asignatura-11.csv'), findsOneWidget);
       api.limite = true;
       await toc(t, 'reporte_exportar');
       expect(find.textContaining('Acote el rango de fechas'), findsOneWidget);

@@ -3,6 +3,7 @@ using AulaCheck.Application.Abstractions.Persistence;
 using AulaCheck.Application.Academico;
 using AulaCheck.Application.Asistencia;
 using AulaCheck.Application.Common;
+using AulaCheck.Application.Sesiones;
 using AulaCheck.Domain.Enums;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -154,6 +155,64 @@ public sealed partial class ReportesService(
         return Exportar(solicitante, "asignatura", asignaturaId, EncabezadosAsignatura, filas, Nombre($"asistencia-asignatura-{asignaturaId}.csv"));
     }
 
+
+    // ------------------------------------------------------------------ Detalle por fecha
+
+    private static readonly string[] EncabezadosDetalle =
+    [
+        "Fecha", "Hora", "Sesion", "NumeroCuenta", "NombreCompleto", "Estado", "PrimeraEntradaUtc",
+        "MinutosConectado", "PorcentajeConexion", "AjusteManual",
+    ];
+
+    /// <summary>
+    /// CSV de detalle de una asignatura: una fila por estudiante y por sesión procesada, con la fecha y la hora de la
+    /// clase en la zona académica (America/Tegucigalpa). El reporte resumido por estudiante no cambia.
+    /// </summary>
+    public async Task<Resultado<ArchivoCsv>> ReporteAsignaturaDetalleCsvAsync(
+        int asignaturaId,
+        RangoReporte rango,
+        Solicitante solicitante,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rango);
+        ArgumentNullException.ThrowIfNull(solicitante);
+
+        if (ValidarRango<ArchivoCsv>(rango) is { } invalido)
+        {
+            return invalido;
+        }
+
+        if (await AsignaturaVisibleAsync(asignaturaId, solicitante, cancellationToken) is null)
+        {
+            return Resultado<ArchivoCsv>.NoEncontrado(MensajeAsignaturaNoEncontrada);
+        }
+
+        var registros = await repositorio.ListarRegistrosAsync(
+            new FiltroRegistrosReporte(asignaturaId, null, null, rango.DesdeUtc, rango.HastaUtc),
+            cancellationToken);
+        var estudiantes = await repositorio.ObtenerEstudiantesAsync(registros.Select(r => r.EstudianteId).Distinct().ToList(), asignaturaId, cancellationToken);
+        var zona = ZonaHorariaAcademica.Resolver(SesionesOptions.ZonaHorariaPorDefecto) ?? TimeZoneInfo.Utc;
+
+        var filas = registros
+            .Select(r => (Registro: r, Estudiante: estudiantes.TryGetValue(r.EstudianteId, out var e) ? e : null))
+            .OrderBy(x => x.Registro.InicioRealUtc)
+            .ThenBy(x => x.Registro.SesionId)
+            .ThenBy(x => x.Estudiante?.NumeroCuenta ?? string.Empty, StringComparer.Ordinal)
+            .Select(x =>
+            {
+                var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(x.Registro.InicioRealUtc, DateTimeKind.Utc), zona);
+                return (IReadOnlyList<object?>)new object?[]
+                {
+                    local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), local.ToString("HH:mm", CultureInfo.InvariantCulture),
+                    x.Registro.Titulo, x.Estudiante?.NumeroCuenta ?? string.Empty, x.Estudiante?.NombreCompleto ?? string.Empty,
+                    x.Registro.Estado.ToString(), x.Registro.PrimeraEntradaUtc, x.Registro.MinutosConectado,
+                    x.Registro.PorcentajeConexion, x.Registro.EsAjusteManual,
+                };
+            })
+            .ToList();
+
+        return Exportar(solicitante, "asignatura-detalle", asignaturaId, EncabezadosDetalle, filas, Nombre($"asistencia-detalle-asignatura-{asignaturaId}.csv"));
+    }
     // ------------------------------------------------------------------ Sesión
 
     /// <summary>CSV de la asistencia de una sesión procesada: una fila por estudiante, con la explicación.</summary>
