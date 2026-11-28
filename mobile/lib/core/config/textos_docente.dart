@@ -245,6 +245,7 @@ abstract final class TR {
   static const exportarCsv = 'Exportar CSV';
   static const exportando = 'Exportando...';
   static String exportado(String nombre) => 'Archivo listo: $nombre';
+  static String guardadoEnDescargas(String nombre) => 'Guardado en Descargas: $nombre';
 }
 
 /// Textos de los estados vacíos ilustrados.

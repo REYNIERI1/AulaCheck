@@ -122,6 +122,25 @@ Future<void> escribir(WidgetTester t, String key, String texto) async {
 }
 
 void main() {
+  testWidgets('Exportar guarda directo en Descargas y no abre la hoja de compartir', (t) async {
+    final api = Api();
+    final salida = SalidaDescargasFalsa();
+    await montar(
+      t,
+      (o) => api.manejar(o, 'Docente'),
+      almacen: almacenConSesion('Docente'),
+      overrides: [salidaArchivosProvider.overrideWithValue(salida)],
+    );
+    await toc(t, 'nav_seccion');
+    await toc(t, 'asignatura_11');
+    await toc(t, 'tab_reportes');
+    await toc(t, 'reporte_exportar');
+    expect(salida.guardados, ['asistencia-detalle-asignatura-11.csv']);
+    expect(salida.compartidos, isEmpty);
+    expect(find.text('Guardado en Descargas: asistencia-detalle-asignatura-11.csv'), findsOneWidget);
+    sinErrores(t);
+  });
+
   for (final cfg in [(1.0, ThemeMode.light, false), (2.0, ThemeMode.dark, true)]) {
     testWidgets('Estudiante x${cfg.$1}', (t) async {
       await montarF12(t, 'Estudiante', escala: cfg.$1, tema: cfg.$2, chico: cfg.$3);
@@ -248,4 +267,18 @@ void main() {
     expect(nombreDeContentDisposition('attachment; filename=raro'), 'raro.csv');
     expect(nombreDeContentDisposition(null), isNull);
   });
+}
+
+/// Salida que guarda directo en Descargas (como el celular): no debe abrirse la hoja de compartir.
+class SalidaDescargasFalsa implements SalidaArchivos {
+  final guardados = <String>[];
+  final compartidos = <String>[];
+  @override
+  Future<String> guardar(String nombre, Uint8List bytes) async {
+    guardados.add(nombre);
+    return '$rutaDescargas$nombre';
+  }
+
+  @override
+  Future<void> compartir(String ruta, String nombre) async => compartidos.add(ruta);
 }

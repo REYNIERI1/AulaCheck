@@ -225,7 +225,12 @@ class _BotonExportarCsvState extends ConsumerState<BotonExportarCsv> {
     if (!mounted) return;
     setState(() => _exportando = false);
     if (archivo != null) {
-      avisar(context, TR.exportado(archivo.nombre));
+      avisar(
+        context,
+        archivo.ruta.startsWith(rutaDescargas)
+            ? TR.guardadoEnDescargas(archivo.nombre)
+            : TR.exportado(archivo.nombre),
+      );
     } else if (error != null) {
       await mostrarErrorDialogo(context, mapearError(error));
     }

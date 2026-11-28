@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,6 +10,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/network/api_cliente.dart';
 import '../../../core/network/error_app.dart';
 import '../../../core/network/mapeo_errores.dart';
+
+/// Prefijo de la ruta que devuelve el guardado directo en la carpeta pública Descargas.
+const rutaDescargas = 'Descargas/';
 
 /// Resultado de una exportación. Nunca contiene el contenido del CSV.
 class ArchivoExportado {
@@ -49,8 +52,24 @@ abstract interface class SalidaArchivos {
 class SalidaArchivosDispositivo implements SalidaArchivos {
   const SalidaArchivosDispositivo();
 
+  static const _canal = MethodChannel('aulacheck/descargas');
+
   @override
   Future<String> guardar(String nombre, Uint8List bytes) async {
+    // Primero, directo a la carpeta pública Descargas (Android 10+). Si no se puede, queda en la carpeta
+    // temporal de la app y el exportador abre la hoja de compartir como respaldo.
+    try {
+      final ruta = await _canal.invokeMethod<String>('guardar', {
+        'nombre': nombre,
+        'bytes': bytes,
+        'tipo': 'text/csv',
+      });
+      if (ruta != null) return ruta;
+    } on PlatformException {
+      // respaldo abajo
+    } on MissingPluginException {
+      // respaldo abajo
+    }
     final dir = await getTemporaryDirectory();
     final carpeta = Directory(
       '${dir.path}${Platform.pathSeparator}exportaciones',
@@ -134,7 +153,8 @@ class ExportadorCsvApi implements ExportadorCsv {
         'exportacion.csv';
     try {
       final ruta = await _salida.guardar(nombre, Uint8List.fromList(datos));
-      await _salida.compartir(ruta, nombre);
+      // Guardado directo en Descargas: no se abre la hoja de compartir. Solo si no fue posible, se comparte.
+      if (!ruta.startsWith(rutaDescargas)) await _salida.compartir(ruta, nombre);
       return ArchivoExportado(nombre: nombre, ruta: ruta);
     } on ErrorApp {
       rethrow;
