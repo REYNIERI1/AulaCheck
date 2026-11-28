@@ -229,7 +229,10 @@ public sealed partial class ReportesService(
 
         var sesion = await asistencias.ObtenerSesionAsync(sesionId, cancellationToken);
         var fecha = (sesion?.InicioRealUtc ?? Ahora()).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        // Solo quienes estuvieron en la reunión (con conexión registrada) o tienen un ajuste manual; los matriculados
+        // que nunca entraron no salen en este archivo.
         var filas = listado.Valor!
+            .Where(f => f.PrimeraEntradaUtc is not null || f.EsAjusteManual)
             .Select(f => new object?[]
             {
                 f.NumeroCuenta, f.NombreCompleto, f.Estado.ToString(), f.PrimeraEntradaUtc, f.UltimaSalidaUtc,

@@ -124,7 +124,7 @@ public sealed class ReportesController(ReportesService reportes) : ControllerBas
         return resultado.EsCorrecto ? Csv(resultado.Valor!) : this.Problema(resultado);
     }
 
-    /// <summary>CSV de la asistencia de una sesión procesada (una fila por estudiante, con la explicación).</summary>
+    /// <summary>CSV de la asistencia de una sesión procesada: una fila por estudiante que estuvo en la reunión (o con ajuste manual), con la explicación.</summary>
     /// <param name="id">Sesión.</param>
     /// <param name="cancellationToken">Cancelación.</param>
     /// <response code="200">CSV <c>asistencia-sesion-{id}-{yyyyMMdd}.csv</c>.</response>
