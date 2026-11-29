@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Birrete blanco con visto: marca de AulaCheck (zona segura central del icono adaptable). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M54,32 L86,46 L54,60 L22,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M38,55.5 L38,67 C46,73 62,73 70,67 L70,55.5 L54,62.5 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M83,49 L83,63" />
+    <path android:fillColor="#FFFFFF" android:pathData="M80.2,63 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0 Z" />
+    <path android:strokeColor="#0B7A3B" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M47.5,46.5 L52.5,51 L62,41.5" />
+</vector>
