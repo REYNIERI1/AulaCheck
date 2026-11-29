@@ -46,3 +46,6 @@ poc/jitsi/config.local.json
 poc/jitsi/secretos/
 poc/jitsi/data/
 poc/jitsi/data-selftest/
+
+# Video 2 (metraje grabado del emulador)
+promo/toma/
