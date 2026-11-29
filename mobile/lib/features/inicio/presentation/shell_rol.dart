@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/bienvenida.dart';
+
 import '../../../core/config/textos.dart';
 import '../../../core/config/textos_docente.dart';
 
@@ -64,7 +66,10 @@ class ShellRol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [navigationShell, const BienvenidaSesion()],
+      ),
       bottomNavigationBar: NavigationBar(
         key: const Key('barra_navegacion'),
         selectedIndex: navigationShell.currentIndex,

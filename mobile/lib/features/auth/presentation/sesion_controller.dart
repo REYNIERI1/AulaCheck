@@ -9,6 +9,7 @@ import '../../../core/storage/sesion_segura.dart';
 import '../../../core/time/reloj.dart';
 import '../data/auth_repository.dart';
 import '../domain/modelos_auth.dart';
+import 'bienvenida.dart';
 
 /// Estado de la sesión que observa el router.
 sealed class EstadoSesion {
@@ -121,6 +122,7 @@ class SesionController extends Notifier<EstadoSesion> {
       user: r.user,
     );
     await _almacen.guardar(s);
+    ref.read(bienvenidaPendienteProvider.notifier).activar();
     _activar(s);
   }
 

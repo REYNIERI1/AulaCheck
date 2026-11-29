@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Verde institucional UTH: fondo de arranque (evita el destello blanco antes de la pantalla de carga). -->
+    <color name="aulacheck_verde_arranque">#0B7A3B</color>
+</resources>
