@@ -47,6 +47,7 @@ public sealed partial class ReportesService(
 
     private static readonly string[] EncabezadosSesion =
     [
+        "SesionClaseId", "CodigoAsignatura", "Seccion", "Periodo", "FechaClase",
         "NumeroCuenta", "NombreCompleto", "Estado", "PrimeraEntradaUtc", "UltimaSalidaUtc", "MinutosConectado",
         "PorcentajeConexion", "Reconexiones", "AjusteManual", "Explicacion",
     ];
@@ -228,13 +229,19 @@ public sealed partial class ReportesService(
         }
 
         var sesion = await asistencias.ObtenerSesionAsync(sesionId, cancellationToken);
-        var fecha = (sesion?.InicioRealUtc ?? Ahora()).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-        // Solo quienes estuvieron en la reunión (con conexión registrada) o tienen un ajuste manual; los matriculados
-        // que nunca entraron no salen en este archivo.
+        var inicio = sesion?.InicioRealUtc ?? Ahora();
+        var fecha = inicio.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var asignatura = sesion is null ? null : await repositorio.ObtenerAsignaturaAsync(sesion.AsignaturaId, cancellationToken);
+        var zona = ZonaHorariaAcademica.Resolver(SesionesOptions.ZonaHorariaPorDefecto) ?? TimeZoneInfo.Utc;
+        var fechaClase = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(inicio, DateTimeKind.Utc), zona)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        // Una fila por estudiante matriculado en la sesión (incluye a quienes no se conectaron: Ausente), con los datos
+        // de la sesión y de la asignatura al inicio, para importarla en el portal de catedráticos.
         var filas = listado.Valor!
-            .Where(f => f.PrimeraEntradaUtc is not null || f.EsAjusteManual)
             .Select(f => new object?[]
             {
+                sesionId, asignatura?.Codigo ?? string.Empty, asignatura?.Seccion ?? string.Empty, asignatura?.Periodo ?? string.Empty, fechaClase,
                 f.NumeroCuenta, f.NombreCompleto, f.Estado.ToString(), f.PrimeraEntradaUtc, f.UltimaSalidaUtc,
                 f.MinutosConectado, f.PorcentajeConexion, f.NumeroReconexiones, f.EsAjusteManual, f.Explicacion.Texto,
             })

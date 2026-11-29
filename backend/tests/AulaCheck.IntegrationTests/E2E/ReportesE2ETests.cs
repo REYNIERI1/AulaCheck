@@ -185,7 +185,9 @@ public sealed class ReportesE2ETests(AulaCheckDbE2EFixture fixture, SesionesE2EC
             Assert.Equal(HttpStatusCode.OK, cs.Codigo);
             Assert.Equal($"asistencia-sesion-{d.X[1].SesionId}-{d.X[1].Inicio:yyyyMMdd}.csv", cs.Archivo);
             var ls = cs.Texto.Split("\r\n");
-            Assert.Equal("\"NumeroCuenta\",\"NombreCompleto\",\"Estado\",\"PrimeraEntradaUtc\",\"UltimaSalidaUtc\",\"MinutosConectado\",\"PorcentajeConexion\",\"Reconexiones\",\"AjusteManual\",\"Explicacion\"", ls[0]);
+            Assert.Equal("\"SesionClaseId\",\"CodigoAsignatura\",\"Seccion\",\"Periodo\",\"FechaClase\",\"NumeroCuenta\",\"NombreCompleto\",\"Estado\",\"PrimeraEntradaUtc\",\"UltimaSalidaUtc\",\"MinutosConectado\",\"PorcentajeConexion\",\"Reconexiones\",\"AjusteManual\",\"Explicacion\"", ls[0]);
+            // Cada fila lleva primero el id de la sesion y la fecha de la clase (AAAA-MM-DD) y es una fila por matriculado.
+            Assert.All(ls.Skip(1).Where(l => l.Length > 0), l => Assert.StartsWith($"{d.X[1].SesionId},", l, StringComparison.Ordinal));
             Assert.Contains(ls, l => l.Contains($",\"Presente\",{d.X[1].Inicio:yyyy-MM-dd'T'HH:mm:ss}Z,{d.X[1].Inicio.AddMinutes(100):yyyy-MM-dd'T'HH:mm:ss}Z,100.00,100.00,0,false,", StringComparison.Ordinal));
             Assert.Contains(ls, l => l.Contains(",\"Justificado\",,,0.00,0.00,0,true,\"Estado ajustado manualmente a Justificado.", StringComparison.Ordinal));
             Assert.DoesNotContain("Motivo privado", cs.Texto, StringComparison.Ordinal);
