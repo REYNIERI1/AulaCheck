@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/bienvenida.dart';
+import '../../auth/presentation/oferta_biometria.dart';
 
 import '../../../core/config/textos.dart';
 import '../../../core/config/textos_docente.dart';
@@ -68,7 +69,11 @@ class ShellRol extends StatelessWidget {
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
-        children: [navigationShell, const BienvenidaSesion()],
+        children: [
+          navigationShell,
+          const BienvenidaSesion(),
+          const OfertaBiometriaDialogo(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         key: const Key('barra_navegacion'),

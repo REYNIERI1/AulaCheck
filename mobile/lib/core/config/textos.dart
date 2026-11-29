@@ -13,6 +13,22 @@ abstract final class Textos {
       'Su cuenta no tiene un rol válido para esta aplicación.';
   static const verificandoSesion = 'Verificando la sesión...';
 
+  // Ingreso con huella o rostro
+  static const biometriaEntrar = 'Entrar con huella o rostro';
+  static const biometriaMotivoEntrar = 'Verifica tu identidad para entrar a AulaCheck';
+  static const biometriaMotivoActivar =
+      'Confirma con tu huella o rostro para activar el ingreso rápido';
+  static const biometriaCredencialesInvalidas =
+      'La contraseña guardada ya no es válida. Entra con tu contraseña y vuelve a activar la huella o el rostro.';
+  static const biometriaOfertaTitulo = 'Ingreso con huella o rostro';
+  static const biometriaOfertaTexto =
+      'La próxima vez podrás entrar sin escribir tu contraseña. Se guardará cifrada solo en este teléfono.';
+  static const biometriaAhoraNo = 'Ahora no';
+  static const biometriaActivar = 'Activar';
+  static const biometriaActivada = 'Ingreso con huella o rostro activado.';
+  static const biometriaDesactivar = 'Desactivar ingreso con huella o rostro';
+  static const biometriaDesactivada = 'Ingreso con huella o rostro desactivado.';
+
   // Login
   static const loginTitulo = 'Iniciar sesión';
   static const loginSubtitulo = 'Sistema de asistencia académica';

@@ -51,3 +51,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Tema AppCompat que exige el dialogo de biometria (local_auth).
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

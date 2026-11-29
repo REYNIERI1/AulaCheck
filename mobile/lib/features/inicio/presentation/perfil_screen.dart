@@ -7,6 +7,7 @@ import '../../../core/time/reloj.dart';
 import '../../../shared/widgets/componentes_ui.dart';
 import '../../../shared/widgets/contenido.dart';
 import '../../../shared/widgets/distintivo_simulado.dart';
+import '../../auth/data/biometria.dart';
 import '../../auth/domain/modelos_auth.dart';
 import '../../auth/presentation/sesion_controller.dart';
 import 'perfil_estudiante.dart';
@@ -106,6 +107,25 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                 : const Icon(Icons.devices_other),
             label: const Text(Textos.cerrarTodas),
           ),
+          if (ref.watch(ingresoBiometricoProvider).value ?? false) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              key: const Key('perfil_biometria_desactivar'),
+              onPressed: () async {
+                await ref.read(credencialesBiometriaProvider).borrar();
+                ref.invalidate(ingresoBiometricoProvider);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(content: Text(Textos.biometriaDesactivada)),
+                    );
+                }
+              },
+              icon: const Icon(Icons.fingerprint_rounded),
+              label: const Text(Textos.biometriaDesactivar),
+            ),
+          ],
         ],
       ),
     );

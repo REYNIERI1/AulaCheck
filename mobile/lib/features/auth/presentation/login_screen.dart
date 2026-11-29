@@ -7,6 +7,7 @@ import '../../../core/config/textos.dart';
 import '../../../core/network/error_app.dart';
 import '../../../core/network/mapeo_errores.dart';
 import '../../../shared/widgets/contenido.dart';
+import '../data/biometria.dart';
 import 'ilustracion_campus.dart';
 import 'marca_login.dart';
 import 'sesion_controller.dart';
@@ -48,6 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Map<String, List<String>> _erroresCampo = const {};
   int _segundosEspera = 0;
   Timer? _cuenta;
+  bool _usandoBiometria = false;
 
   @override
   void initState() {
@@ -89,16 +91,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _enviando = true;
       _avisoSesion = null;
     });
+    // Se leen antes del await: al iniciar sesión el router desmonta esta pantalla.
+    final bio = ref.read(biometriaProvider);
+    final cred = ref.read(credencialesBiometriaProvider);
+    final oferta = ref.read(ofertaBiometriaProvider.notifier);
+    final correo = _correo.text.trim();
+    final clave = _contrasena.text;
+    final porBiometria = _usandoBiometria;
     try {
       await ref
           .read(sesionControllerProvider.notifier)
-          .iniciarSesion(_correo.text.trim(), _contrasena.text);
-      // El router navega al inicio del rol.
+          .iniciarSesion(correo, clave);
+      // El router navega al inicio del rol. Si el teléfono admite huella o rostro y aún no se
+      // activó, se ofrece activarla (una vez, después de la bienvenida).
+      if (!porBiometria && await bio.disponible() && !await cred.activadas()) {
+        oferta.ofrecer(correo, clave);
+      }
     } catch (e) {
       if (!mounted) return;
       final err = mapearError(e, esLogin: true);
+      if (porBiometria && err is ErrorCredenciales) {
+        // La contraseña guardada ya no sirve (se cambió): se borra y se vuelve a la contraseña.
+        await cred.borrar();
+        ref.invalidate(ingresoBiometricoProvider);
+      }
       setState(() {
-        _error = err.mensaje;
+        _error = porBiometria && err is ErrorCredenciales
+            ? Textos.biometriaCredencialesInvalidas
+            : err.mensaje;
         switch (err) {
           case ErrorCredenciales():
             _contrasena.clear();
@@ -112,8 +132,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
       if (err is ErrorValidacion) _form.currentState?.validate();
     } finally {
+      _usandoBiometria = false;
       if (mounted) setState(() => _enviando = false);
     }
+  }
+
+  /// Entrar con huella o rostro: verifica la biometría y usa el correo y la contraseña guardados.
+  Future<void> _entrarConBiometria() async {
+    if (_enviando || _segundosEspera > 0) return;
+    final bio = ref.read(biometriaProvider);
+    final cred = ref.read(credencialesBiometriaProvider);
+    if (!await bio.autenticar(Textos.biometriaMotivoEntrar)) return;
+    final datos = await cred.leer();
+    if (datos == null || !mounted) return;
+    _correo.text = datos.$1;
+    _contrasena.text = datos.$2;
+    _usandoBiometria = true;
+    await _enviar();
   }
 
   String? _errorServidor(String campo) {
@@ -341,6 +376,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   )
                                 : const Text(Textos.loginEntrar),
                           ),
+                          // Solo aparece si se activó el ingreso con huella o rostro en este teléfono.
+                          if (ref.watch(ingresoBiometricoProvider).value ??
+                              false) ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              key: const Key('login_biometria'),
+                              onPressed: bloqueado ? null : _entrarConBiometria,
+                              icon: const Icon(Icons.fingerprint_rounded),
+                              label: const Text(Textos.biometriaEntrar),
+                            ),
+                          ],
                           TextButton(
                             key: const Key('login_olvido'),
                             onPressed: () => ScaffoldMessenger.of(context)
