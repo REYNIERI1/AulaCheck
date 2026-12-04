@@ -1,42 +1,78 @@
-# AulaCheck – Sistema Inteligente de Asistencia Académica
+# AulaCheck – Sistema Inteligente de Gestión y Control de Asistencia Académica
 
-Proyecto de la clase **Programación Móvil I**, Universidad Tecnológica de Honduras (UTH).
+Proyecto final de **Programación Móvil I**, Universidad Tecnológica de Honduras (UTH). Equipo **CYBERFORCE**.
+Catedrático: Máster Kevin Alexander Maradiaga.
 
-AulaCheck automatiza el registro de asistencia en clases virtuales. Calcula la asistencia a partir de los eventos de conexión de los participantes (entrada, salida y reconexión), aplicando un porcentaje mínimo de conexión y una tolerancia de tardanza.
+Integrantes: Reynieri Francisco Molina Ortiz · Oscar Servando López Sánchez · Carlos José Barahona Rivera.
 
-> **Importante:** las fuentes de datos de **Canvas y Zoom son simuladas**. El sistema está diseñado con interfaces (`ICanvasProvider`, `IMeetingEventSource`) para poder sustituir los simuladores por integraciones reales en el futuro, pero **actualmente no existe ninguna integración real** con Canvas ni con Zoom.
+AulaCheck calcula la asistencia de clases virtuales a partir de la conexión real de cada participante (entradas, salidas y reconexiones), con un porcentaje mínimo de permanencia y una tolerancia de tardanza.
 
-## Tecnologías
-- Flutter / Dart (Android)
-- ASP.NET Core Web API (.NET 10, C#)
-- SQL Server (base de datos `AulaCheckDB`)
-- REST + JWT
-- Git
+## Estado de las integraciones
+| Fuente | Estado |
+|---|---|
+| Canvas | **Simulado** (datos JSON propios). No hay integración real con Canvas. |
+| Zoom | **Simulado** (escenarios y generador de eventos). No hay integración real con Zoom. |
+| Jitsi (JaaS, 8x8) | **Integración real opcional**, en un entorno aparte. Requiere sus propias credenciales de JaaS ([docs/jitsi.md](docs/jitsi.md)). |
 
 ## Estructura
-```
-backend/     API ASP.NET Core (Clean Architecture simplificada) y pruebas
-database/    scripts de seed, vistas y verificación
-simulators/  datos de los simuladores de Canvas y Zoom
-mobile/      app Flutter
-docs/        arquitectura, plan, contrato de API, QA
-scripts/     utilidades de desarrollo
+```text
+mobile/       App Flutter (Android): pantallas, estado (Riverpod), cliente HTTP (Dio)
+backend/      API ASP.NET Core (.NET 10) por capas, y sus pruebas
+database/     Scripts SQL de las migraciones y verificación
+simulators/   Datos de los simuladores de Canvas y Zoom
+scripts/      Utilidades de PowerShell
+docs/         Contrato de la API, modelo de datos, decisiones y QA
 ```
 
-## Entorno de desarrollo
-El SDK de .NET 10 se instala **dentro del proyecto** (`.dotnet/`, no versionado) para no afectar otras instalaciones:
+## Requisitos
+- Windows 10/11 con PowerShell 5.1
+- SQL Server local (instancia predeterminada, autenticación de Windows)
+- Flutter 3.47.5 (Dart 3.13.4) y Android SDK 36
+- .NET 10 SDK (el script `setup-dotnet.ps1` lo instala dentro de la carpeta del proyecto)
+- Git
 
+## Dependencias principales
+- **App** (`mobile/pubspec.yaml`): flutter_riverpod, go_router, dio, flutter_secure_storage, local_auth, fl_chart, intl, url_launcher, path_provider, share_plus.
+- **API** (`backend/src/*/*.csproj`): ASP.NET Core, Entity Framework Core (SQL Server), autenticación JWT. La herramienta `dotnet-ef` es local (`backend/dotnet-tools.json`).
+
+## Instalación y ejecución
+Todos los comandos se ejecutan desde la raíz del repositorio.
+
+1. Instalar el SDK local de .NET 10:
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-dotnet.ps1   # instala el SDK local
-powershell -NoProfile -File scripts\dotnet.ps1 --info                         # usa el SDK local
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\setup-dotnet.ps1
+```
+2. Generar la clave JWT de desarrollo (queda en un archivo local ignorado por Git):
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\new-jwt-key.ps1
+```
+3. (Recomendado) Definir su propia contraseña para los usuarios de demostración, de 12 caracteres o más, agregando `"Database": { "SeedPassword": "..." }` a `backend\src\AulaCheck.Api\appsettings.Development.local.json`. Si no se define, se usa el valor de ejemplo documentado en [database/seed/README.md](database/seed/README.md), solo apto para pruebas locales.
+
+4. Crear la base `AulaCheckDB` con datos ficticios:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-update.ps1
+```
+5. Iniciar la API en `http://localhost:5250`:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
+```
+6. En otra terminal, ejecutar la app en un emulador Android:
+```powershell
+cd mobile; flutter pub get; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5250
 ```
 
-Plan de desarrollo: [docs/plan-desarrollo.md](docs/plan-desarrollo.md)
+Cuentas de demostración: `admin@demo.aulacheck.test`, `docente01@demo.aulacheck.test`, `estudiante01@demo.aulacheck.test`.
 
-## Estado del proyecto
-Fases 0 a 13 completadas (tags `fase-0` … `fase-13`, más `rediseno-v1` y `rediseno-v2` del rediseño visual). Pruebas: **2060** de backend (unitarias, de base de datos y de integración) y **323** de Flutter, más pruebas de punta a punta en el emulador contra la API real.
+## Pruebas
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dotnet.ps1 test backend\AulaCheck.sln
+```
+```powershell
+cd mobile; flutter analyze; flutter test
+```
+Las pruebas de base de datos y de extremo a extremo requieren `AulaCheckDB` recién creada.
 
-- **Demostración:** [docs/guion-demo.md](docs/guion-demo.md) (pasos exactos; `scripts\demo-iniciar.ps1`, `scripts\preparar-demo.ps1`, `scripts\limpiar-demo.ps1` y `scripts\demo-detener.ps1`).
-- **Informes por fase:** [docs/fases/](docs/fases/) · **QA:** [docs/qa/](docs/qa/) · **Contrato de la API:** [docs/contrato-api.md](docs/contrato-api.md) · **Modelo de datos:** [docs/modelo-datos.md](docs/modelo-datos.md).
-- **Pendientes y limitaciones conocidas:** [docs/pendientes.md](docs/pendientes.md).
-- **App Flutter:** [mobile/README.md](mobile/README.md). **Emulador exclusivo del proyecto:** `scripts\emulador.ps1`.
+## Seguridad del repositorio
+No se publican claves JWT, credenciales de JaaS o de túneles, ni archivos `*.local.json`. Los dominios de despliegue se sustituyeron por `example.com`. Todos los datos de demostración son ficticios.
+
+Proyecto académico desarrollado con asistencia de herramientas de inteligencia artificial (Claude Code).
